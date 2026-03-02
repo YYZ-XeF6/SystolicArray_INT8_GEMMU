@@ -1,3 +1,5 @@
+`include "gemmu_defines.sv"
+
 module data_buffer (
     input clk,
     input rst,
@@ -71,3 +73,9 @@ weight_register register(
 
     
 endmodule
+
+`ifdef DATA_BUFFER
+
+`else
+
+`endif
