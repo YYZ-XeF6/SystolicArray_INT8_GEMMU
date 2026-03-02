@@ -14,7 +14,7 @@ module output_buffer (
     output [17:0]r_data_o,
 
     input [7:0]id_i,
-    input id_wen;
+    input id_wen,
     output [7:0]id_o,
 
     input calculate_complete,
