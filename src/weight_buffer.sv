@@ -63,7 +63,7 @@ ring_cnt u_row_idx #(
 assign output_row_idx = output_row_idx_i;
 `endif
 
-always_comb begin
+always_comb begin : read
     for (int c = 0; c < `COLUMN_NUM; c = c + 1) begin
         weight_o[c] = '0;
     end

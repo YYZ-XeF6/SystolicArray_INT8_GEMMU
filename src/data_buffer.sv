@@ -1,81 +1,162 @@
-`include "gemmu_defines.sv"
-
-module data_buffer (
-    input clk,
-    input rst,
-
-    input wen,
-    input [1:0]w_row_i,
-    input [1:0]w_column_i,
-    input [7:0]w_data_i,
-    
-    input [1:0]r_row_i,
-    input [1:0]r_column_i,
-    output [7:0]r_data_o,
-
-    input [7:0]id_i,
-    input id_wen;
-    output [7:0]id_o,
-
-    input input_complete,
-    input calculate_complete,
-    input disable,
-    output logic data_valid
-);
-
-logic [7:0] id;
-
-always_ff @( posedge clk ) begin
-    if(rst)begin
-        id <= 8'b0;
-    end
-    else if(id_wen)begin
-        id <= id_i;
-    end
-    else if(calculate_complete)begin
-        id <= 8'b0;
-    end 
-    else if(disable)begin
-        id <= 8'b0;
-    end
-end
-
-always_ff @( posedge clk ) begin
-    if(rst)begin
-        data_valid <= 0;
-    end
-    else begin
-        if(input_complete)begin
-            data_valid <= 1;
-        end
-        else if(calculate_complete)begin
-            data_valid <= 0;
-        end
-        else if(disable)begin
-            data_valid <= 0;     
-        end
-    end
-end
-
-weight_register register(
-    clk(clk),
-    rst(rst),
-
-    w_row_i(w_row_i),
-    w_column_i(w_column_i),
-    wen(wen),
-    w_data_i(w_data_i),
-    
-    r_row_i(r_row_i),
-    r_column_i(r_column_i),
-    r_data_o(r_data_o)
-)
-
-    
-endmodule
+`include "defines.sv"
 
 `ifdef DATA_BUFFER
+module data_buffer
+(
+	input                                               clk,
+	input                                               rst,
+
+	input           [`ADDR_WIDTH-1:0]                   addr_i,
+	input                                               write_en_i,
+	input           [`DATA_WIDTH-1:0]                   data_i,
+
+	`ifndef DATA_IDX
+	input           [`COLUMN_NUM-1:0]                   output_col_idx_i,
+	`endif
+
+	input                                               write_complete_i,
+	output  logic   [`DATA_WIDTH-1:0]                   data_o [`ROW_NUM-1:0]
+);
+
+reg [`DATA_WIDTH-1:0] data_mem[`COLUMN_NUM-1:0];
+
+always_ff @(posedge clk) begin
+	if (rst) begin : reset
+		for (integer c = 0; c < `COLUMN_NUM; c = c + 1) begin
+			data_mem[c] <= `DATA_WIDTH'b0;
+		end
+	end
+	else if (write_en_i) begin : write
+		data_mem[addr_i[`ADDR_WIDTH/2-1:0]] <= data_i;
+	end
+end
+
+wire [`COLUMN_NUM-1:0] output_col_idx;
+
+`ifdef DATA_IDX
+reg [1:0] timer;
+
+always_ff @(posedge clk) begin
+	if (rst) begin
+		timer <= 2'b0;
+	end
+	else begin
+		timer <= timer + 1'b1;
+	end
+end
+
+wire cnt_en = timer == 2'b00;
+
+ring_cnt u_col_idx #(
+	.size(`COLUMN_NUM)
+) (
+	.clk(clk),
+	.rst(rst),
+	.enable(cnt_en),
+	.set_en(write_complete_i),
+	.set(`COLUMN_NUM'b1),
+	.cnt(output_col_idx)
+);
 
 `else
+assign output_col_idx = output_col_idx_i;
+`endif
+
+always_comb begin : read
+	for (int r = 0; r < `ROW_NUM; r = r + 1) begin
+		data_o[r] = '0;
+	end
+
+	for (int c = 0; c < `COLUMN_NUM; c = c + 1) begin
+		if (output_col_idx[c]) begin
+			for (int r = 0; r < `ROW_NUM; r = r + 1) begin
+				data_o[r] = data_mem[c];
+			end
+		end
+	end
+end
+
+endmodule
+
+`else
+
+module data_buffer
+(
+	input                                               clk,
+	input                                               rst,
+
+	input           [`ADDR_WIDTH-1:0]                   addr_i,
+	input                                               write_en_i,
+	input           [`DATA_WIDTH-1:0]                   data_i,
+
+	`ifndef DATA_IDX
+	input           [`COLUMN_NUM-1:0]                   output_col_idx_i,
+	`endif
+
+	input                                               write_complete_i,
+	output  logic   [`DATA_WIDTH-1:0]                   data_o [`ROW_NUM-1:0]
+);
+
+reg [`DATA_WIDTH-1:0] data_mem[`ROW_NUM-1:0][`COLUMN_NUM-1:0];
+
+always_ff @(posedge clk) begin
+	if (rst) begin : reset
+		for (integer r = 0; r < `ROW_NUM; r = r + 1) begin
+			for (integer c = 0; c < `COLUMN_NUM; c = c + 1) begin
+				data_mem[r][c] <= `DATA_WIDTH'b0;
+			end
+		end
+	end
+	else if(write_en_i) begin : write
+		data_mem[addr_i[`ADDR_WIDTH-1:`ADDR_WIDTH/2]][addr_i[`ADDR_WIDTH/2-1:0]] <= data_i;
+	end
+end
+
+wire [`COLUMN_NUM-1:0] output_col_idx;
+
+`ifdef DATA_IDX
+reg [1:0] timer;
+
+always_ff @(posedge clk) begin
+	if (rst) begin
+		timer <= 2'b0;
+	end
+	else begin
+		timer <= timer + 1'b1;
+	end
+end
+
+wire cnt_en = timer == 2'b00;
+
+ring_cnt u_col_idx #(
+	.size(`COLUMN_NUM)
+) (
+	.clk(clk),
+	.rst(rst),
+	.enable(cnt_en),
+	.set_en(write_complete_i),
+	.set(`COLUMN_NUM'b1),
+	.cnt(output_col_idx)
+);
+
+`else
+assign output_col_idx = output_col_idx_i;
+`endif
+
+always_comb begin : read
+	for (int r = 0; r < `ROW_NUM; r = r + 1) begin
+		data_o[r] = '0;
+	end
+
+	for (int c = 0; c < `COLUMN_NUM; c = c + 1) begin
+		if (output_col_idx[c]) begin
+			for (int r = 0; r < `ROW_NUM; r = r + 1) begin
+				data_o[r] = data_mem[r][c];
+			end
+		end
+	end
+end
+
+endmodule
 
 `endif

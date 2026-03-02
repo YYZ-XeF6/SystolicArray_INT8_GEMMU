@@ -13,3 +13,7 @@
 `define WEIGHT_IDX
 // defined for weight buffer index from inner timer
 // undefined for weight buffer index from ctrl
+
+`define DATA_IDX
+// defined for data buffer index from inner timer
+// undefined for data buffer index from ctrl
