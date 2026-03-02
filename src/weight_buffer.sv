@@ -1,49 +1,34 @@
-module weight_buffer (
-    input clk,
-    input rst,
+`include "defines.sv"
 
-    input [1:0]w_row_i,
-    input [1:0]w_column_i,
-    input wen,
-    input [7:0]w_data_i,
+module weight_buffer
+(
+    input                                   clk,
+    input                                   rst,
+
+    input   [`ADDR_WIDTH-1:0]               addr_i,
+    input                                   write_en_i,
+    input   [`WEIGHT_WIDTH-1:0]             weight_i,
     
-    input [1:0]r_row_i,
-    input [1:0]r_column_i,
-    output [7:0]r_data_o,
-
-    input input_complete,
-    input input_start,
-    output logic weight_valid
+    input                                   write_finish,
+    input                                   input_start,
+    output  [`WEIGHT_WIDTH*`COLUMN_NUM-1:0] weight_o
 );
 
-always_ff @( posedge clk ) begin
-    if(rst)begin
-        weight_valid <= 0;
+reg [`WEIGHT_WIDTH-1:0] weight_mem[`ROW_NUM-1:0][`COLUMN_NUM-1:0];
+
+always_ff @(posedge clk) begin
+    if (rst) begin : reset
+        for (integer i = 0; i < `ROW_NUM; i = i + 1) begin
+            for (integer j = 0; j < `COLUMN_NUM; j = j + 1) begin
+                weight_mem[i][j] <= `WEIGHT_WIDTH'b0;
+            end
+        end
     end
-    else begin
-        if(input_complete)begin
-            weight_valid <= 1;
-        end
-        else if(input_start)begin
-            weight_valid <= 0;
-        end
+    else if(write_en_i) begin : write
+        weight_mem[addr_i[`ADDR_WIDTH-1:`ADDR_WIDTH/2]][addr_i[`ADDR_WIDTH/2-1:0]] <= weight_i;
     end
 end
 
-
-weight_register register(
-    clk(clk),
-    rst(rst),
-
-    w_row_i(w_row_i),
-    w_column_i(w_column_i),
-    wen(wen),
-    w_data_i(w_data_i),
-    
-    r_row_i(r_row_i),
-    r_column_i(r_column_i),
-    r_data_o(r_data_o)
-)
-
+assign weight_o = {};
     
 endmodule
