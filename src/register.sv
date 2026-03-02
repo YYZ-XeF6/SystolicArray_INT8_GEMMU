@@ -1,11 +1,11 @@
-module register(
+module reg_array(
     input clk,
     input rst,
 
-    input [1:0]w_row_i,
-    input [1:0]w_column_i,
+    input [1:0] row_idx_i,
+    input [1:0] column_idx_i,
     input wen,
-    input [7:0]w_data_i,
+    input [7:0] data_i,
     
     input [1:0]r_row_i,
     input [1:0]r_column_i,
