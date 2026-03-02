@@ -43,7 +43,7 @@ weight_register register(
     r_row_i(r_row_i),
     r_column_i(r_column_i),
     r_data_o(r_data_o)
-)
+);
 
     
 endmodule

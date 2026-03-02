@@ -45,7 +45,7 @@ input input (
     weight_input_start(weight_input_start),
 
     id_o(w_id),
-    data_id_wen(data_id_wen),
+    data_id_wen(data_id_wen)
 );
 
 weight_buffer weight(
@@ -80,11 +80,11 @@ data_buffer data0(
     r_data_o(r_data),
 
     id_i(w_id),
-    id_wen(data_id_wen[0]);
+    id_wen(data_id_wen[0]),
     id_o(r_id),
 
     input_complete(data_input_complete[0]),
-    calculate_complete,
+    calculate_complete(),
     disable(weight_input_start),
     data_valid(data_valid[0])
 );
@@ -103,11 +103,11 @@ data_buffer data1(
     r_data_o(r_data),
 
     id_i(w_id),
-    id_wen(data_id_wen[1]);
+    id_wen(data_id_wen[1]),
     id_o(r_id),
 
     input_complete(data_input_complete[1]),
-    calculate_complete,
+    calculate_complete(),
     disable(weight_input_start),
     data_valid(data_valid[1])
 );

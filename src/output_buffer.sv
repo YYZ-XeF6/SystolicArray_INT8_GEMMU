@@ -12,7 +12,7 @@ module output_buffer (
     output [7:0]r_data_o,
 
     input [7:0]id_i,
-    input id_wen;
+    input id_wen,
     output [7:0]id_o,
 
     input calculate_complete,
@@ -61,7 +61,7 @@ weight_register register(
     r_row_i(r_row_i),
     r_column_i(r_column_i),
     r_data_o(r_data_o)
-)
+);
 
     
 endmodule
