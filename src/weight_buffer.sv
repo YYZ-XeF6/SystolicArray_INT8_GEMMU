@@ -2,16 +2,19 @@
 
 module weight_buffer
 (
-    input                                   clk,
-    input                                   rst,
+    input                                               clk,
+    input                                               rst,
 
-    input   [`ADDR_WIDTH-1:0]               addr_i,
-    input                                   write_en_i,
-    input   [`WEIGHT_WIDTH-1:0]             weight_i,
+    input           [`ADDR_WIDTH-1:0]                   addr_i,
+    input                                               write_en_i,
+    input           [`WEIGHT_WIDTH-1:0]                 weight_i,
+
+    `ifndef WEIGHT_IDX
+    input           [`ROW_NUM-1:0]                      output_row_idx_i,
+    `endif
     
-    input                                   write_finish,
-    input                                   input_start,
-    output  [`WEIGHT_WIDTH*`COLUMN_NUM-1:0] weight_o
+    input                                               write_complete_i,
+    output  logic   [`WEIGHT_WIDTH-1:0]                 weight_o [`COLUMN_NUM-1:0]
 );
 
 reg [`WEIGHT_WIDTH-1:0] weight_mem[`ROW_NUM-1:0][`COLUMN_NUM-1:0];
@@ -29,6 +32,48 @@ always_ff @(posedge clk) begin
     end
 end
 
-assign weight_o = {};
+wire [`ROW_NUM-1:0] output_row_idx;
+
+`ifdef WEIGHT_IDX
+reg [1:0] timer;
+
+always_ff @(posedge clk) begin
+    if (rst) begin
+        timer <= 2'b0;
+    end
+    else begin
+        timer <= timer + 1'b1;
+    end
+end
+
+wire cnt_en = timer == 2'b00;
+
+ring_cnt u_row_idx #(
+    .size(`ROW_NUM)
+) (
+    .clk(clk),
+    .rst(rst),
+    .enable(cnt_en),
+    .set_en(write_complete_i),
+    .set(`ROW_NUM'b1),
+    .cnt(output_row_idx)
+);
+
+`else
+assign output_row_idx = output_row_idx_i;
+`endif
+
+always_comb begin
+    for (int c = 0; c < `COLUMN_NUM; c = c + 1) begin
+        weight_o[c] = '0;
+    end
+    for (int r = 0; r < `ROW_NUM; r = r + 1) begin
+        if (output_row_idx[r]) begin
+            for (int c = 0; c < `COLUMN_NUM; c = c + 1) begin
+                weight_o[c] = weight_mem[r][c];
+            end
+        end
+    end
+end
     
 endmodule
