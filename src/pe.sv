@@ -19,13 +19,6 @@ module pe (
     reg [`DATA_WIDTH-1:0] a_reg;
     reg [`DATA_WIDTH-1:0] b_reg;
     reg [`OUTPUT_WIDTH-1:0] partial_sum;
-    reg mac_busy;
-    reg [1:0] mac_cycle;
-    reg [`OUTPUT_WIDTH-1:0] mul_mcand;
-    reg [`DATA_WIDTH-1:0] mul_mplier;
-    reg [`OUTPUT_WIDTH-1:0] mul_acc;
-    reg [`OUTPUT_WIDTH-1:0] add_term;
-    wire [`OUTPUT_WIDTH-1:0] mul_acc_step;
     
     always_ff @(posedge clk) begin
         if (rst) begin
