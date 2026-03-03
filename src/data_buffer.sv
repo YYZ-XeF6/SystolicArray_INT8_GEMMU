@@ -11,18 +11,18 @@ module data_buffer
 	input           [`DATA_WIDTH-1:0]                   data_i,
 
 	`ifndef DATA_IDX
-	input           [`COLUMN_NUM-1:0]                   output_col_idx_i,
+	input           [`COLUMN_SIZE-1:0]                   output_col_idx_i,
 	`endif
 
 	input                                               write_complete_i,
-	output  logic   [`DATA_WIDTH-1:0]                   data_o [`ROW_NUM-1:0]
+	output  logic   [`DATA_WIDTH-1:0]                   data_o [`ROW_SIZE-1:0]
 );
 
-reg [`DATA_WIDTH-1:0] data_mem[`COLUMN_NUM-1:0];
+reg [`DATA_WIDTH-1:0] data_mem[`COLUMN_SIZE-1:0];
 
 always_ff @(posedge clk) begin
 	if (rst) begin : reset
-		for (integer c = 0; c < `COLUMN_NUM; c = c + 1) begin
+		for (integer c = 0; c < `COLUMN_SIZE; c = c + 1) begin
 			data_mem[c] <= `DATA_WIDTH'b0;
 		end
 	end
@@ -31,7 +31,7 @@ always_ff @(posedge clk) begin
 	end
 end
 
-wire [`COLUMN_NUM-1:0] output_col_idx;
+wire [`COLUMN_SIZE-1:0] output_col_idx;
 
 `ifdef DATA_IDX
 reg [1:0] timer;
@@ -48,13 +48,13 @@ end
 wire cnt_en = timer == 2'b00;
 
 ring_cnt u_col_idx #(
-	.size(`COLUMN_NUM)
+	.size(`COLUMN_SIZE)
 ) (
 	.clk(clk),
 	.rst(rst),
 	.enable(cnt_en),
 	.set_en(write_complete_i),
-	.set(`COLUMN_NUM'b1),
+	.set(`COLUMN_SIZE'b1),
 	.cnt(output_col_idx)
 );
 
@@ -63,13 +63,13 @@ assign output_col_idx = output_col_idx_i;
 `endif
 
 always_comb begin : read
-	for (int r = 0; r < `ROW_NUM; r = r + 1) begin
+	for (int r = 0; r < `ROW_SIZE; r = r + 1) begin
 		data_o[r] = '0;
 	end
 
-	for (int c = 0; c < `COLUMN_NUM; c = c + 1) begin
+	for (int c = 0; c < `COLUMN_SIZE; c = c + 1) begin
 		if (output_col_idx[c]) begin
-			for (int r = 0; r < `ROW_NUM; r = r + 1) begin
+			for (int r = 0; r < `ROW_SIZE; r = r + 1) begin
 				data_o[r] = data_mem[c];
 			end
 		end
@@ -90,19 +90,19 @@ module data_buffer
 	input           [`DATA_WIDTH-1:0]                   data_i,
 
 	`ifndef DATA_IDX
-	input           [`COLUMN_NUM-1:0]                   output_col_idx_i,
+	input           [`COLUMN_SIZE-1:0]                   output_col_idx_i,
 	`endif
 
 	input                                               write_complete_i,
-	output  logic   [`DATA_WIDTH-1:0]                   data_o [`ROW_NUM-1:0]
+	output  logic   [`DATA_WIDTH-1:0]                   data_o [`ROW_SIZE-1:0]
 );
 
-reg [`DATA_WIDTH-1:0] data_mem[`ROW_NUM-1:0][`COLUMN_NUM-1:0];
+reg [`DATA_WIDTH-1:0] data_mem[`ROW_SIZE-1:0][`COLUMN_SIZE-1:0];
 
 always_ff @(posedge clk) begin
 	if (rst) begin : reset
-		for (integer r = 0; r < `ROW_NUM; r = r + 1) begin
-			for (integer c = 0; c < `COLUMN_NUM; c = c + 1) begin
+		for (integer r = 0; r < `ROW_SIZE; r = r + 1) begin
+			for (integer c = 0; c < `COLUMN_SIZE; c = c + 1) begin
 				data_mem[r][c] <= `DATA_WIDTH'b0;
 			end
 		end
@@ -112,7 +112,7 @@ always_ff @(posedge clk) begin
 	end
 end
 
-wire [`COLUMN_NUM-1:0] output_col_idx;
+wire [`COLUMN_SIZE-1:0] output_col_idx;
 
 `ifdef DATA_IDX
 reg [1:0] timer;
@@ -129,13 +129,13 @@ end
 wire cnt_en = timer == 2'b00;
 
 ring_cnt u_col_idx #(
-	.size(`COLUMN_NUM)
+	.size(`COLUMN_SIZE)
 ) (
 	.clk(clk),
 	.rst(rst),
 	.enable(cnt_en),
 	.set_en(write_complete_i),
-	.set(`COLUMN_NUM'b1),
+	.set(`COLUMN_SIZE'b1),
 	.cnt(output_col_idx)
 );
 
@@ -144,13 +144,13 @@ assign output_col_idx = output_col_idx_i;
 `endif
 
 always_comb begin : read
-	for (int r = 0; r < `ROW_NUM; r = r + 1) begin
+	for (int r = 0; r < `ROW_SIZE; r = r + 1) begin
 		data_o[r] = '0;
 	end
 
-	for (int c = 0; c < `COLUMN_NUM; c = c + 1) begin
+	for (int c = 0; c < `COLUMN_SIZE; c = c + 1) begin
 		if (output_col_idx[c]) begin
-			for (int r = 0; r < `ROW_NUM; r = r + 1) begin
+			for (int r = 0; r < `ROW_SIZE; r = r + 1) begin
 				data_o[r] = data_mem[r][c];
 			end
 		end

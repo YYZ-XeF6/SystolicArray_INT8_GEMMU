@@ -10,19 +10,19 @@ module weight_buffer
     input           [`WEIGHT_WIDTH-1:0]                 weight_i,
 
     `ifndef WEIGHT_IDX
-    input           [`ROW_NUM-1:0]                      output_row_idx_i,
+    input           [`ROW_SIZE-1:0]                     output_row_idx_i,
     `endif
     
     input                                               write_complete_i,
-    output  logic   [`WEIGHT_WIDTH-1:0]                 weight_o [`COLUMN_NUM-1:0]
+    output  logic   [`WEIGHT_WIDTH-1:0]                 weight_o [`COLUMN_SIZE-1:0]
 );
 
-reg [`WEIGHT_WIDTH-1:0] weight_mem[`ROW_NUM-1:0][`COLUMN_NUM-1:0];
+reg [`WEIGHT_WIDTH-1:0] weight_mem[`ROW_SIZE-1:0][`COLUMN_SIZE-1:0];
 
 always_ff @(posedge clk) begin
     if (rst) begin : reset
-        for (integer i = 0; i < `ROW_NUM; i = i + 1) begin
-            for (integer j = 0; j < `COLUMN_NUM; j = j + 1) begin
+        for (integer i = 0; i < `ROW_SIZE; i = i + 1) begin
+            for (integer j = 0; j < `COLUMN_SIZE; j = j + 1) begin
                 weight_mem[i][j] <= `WEIGHT_WIDTH'b0;
             end
         end
@@ -32,30 +32,30 @@ always_ff @(posedge clk) begin
     end
 end
 
-wire [`ROW_NUM-1:0] output_row_idx;
+wire [`ROW_SIZE-1:0] output_row_idx;
 
 `ifdef WEIGHT_IDX
-reg [1:0] timer;
+reg [`SIZE_LOG-1:0] timer;
 
 always_ff @(posedge clk) begin
     if (rst) begin
-        timer <= 2'b0;
+        timer <= `SIZE_LOG'b0;
     end
     else begin
         timer <= timer + 1'b1;
     end
 end
 
-wire cnt_en = timer == 2'b00;
+wire cnt_en = timer == `SIZE_LOG'b0;
 
 ring_cnt u_row_idx #(
-    .size(`ROW_NUM)
+    .size(`SIZE)
 ) (
     .clk(clk),
     .rst(rst),
     .enable(cnt_en),
     .set_en(write_complete_i),
-    .set(`ROW_NUM'b1),
+    .set(`SIZE'b1),
     .cnt(output_row_idx)
 );
 
@@ -64,12 +64,12 @@ assign output_row_idx = output_row_idx_i;
 `endif
 
 always_comb begin : read
-    for (int c = 0; c < `COLUMN_NUM; c = c + 1) begin
+    for (int c = 0; c < `COLUMN_SIZE; c = c + 1) begin
         weight_o[c] = '0;
     end
-    for (int r = 0; r < `ROW_NUM; r = r + 1) begin
+    for (int r = 0; r < `ROW_SIZE; r = r + 1) begin
         if (output_row_idx[r]) begin
-            for (int c = 0; c < `COLUMN_NUM; c = c + 1) begin
+            for (int c = 0; c < `COLUMN_SIZE; c = c + 1) begin
                 weight_o[c] = weight_mem[r][c];
             end
         end

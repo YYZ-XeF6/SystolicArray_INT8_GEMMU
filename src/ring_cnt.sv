@@ -1,7 +1,7 @@
 `include "defines.sv"
 
 module ring_cnt #(
-    parameter size = `ROW_NUM
+    parameter size = `SIZE
 ) (
     input               clk,
     input               rst,

@@ -1,10 +1,12 @@
 `define ADDR_WIDTH 4
 `define DATA_WIDTH 8
 `define WEIGHT_WIDTH 8
-`define OUTPUT_WIDTH 18
+`define SIZE_LOG 2
+`define OUTPUT_WIDTH `DATA_WIDTH+`WEIGHT_WIDTH+`SIZE_LOG
 
-`define ROW_NUM 4
-`define COLUMN_NUM 4
+`define SIZE 4
+`define ROW_SIZE `SIZE
+`define COLUMN_SIZE `SIZE
 
 `define DATA_BUFFER
 // defined for 1*4 buffer
