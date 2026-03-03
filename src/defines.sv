@@ -1,3 +1,4 @@
+`define ID_WIDTH 2
 `define ADDR_WIDTH 4
 `define DATA_WIDTH 8
 `define WEIGHT_WIDTH 8

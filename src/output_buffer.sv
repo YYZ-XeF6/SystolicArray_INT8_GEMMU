@@ -1,96 +1,85 @@
 module output_buffer (
-    input clk,
-    input rst,
+    input                               clk,
+    input                               rst,
 
-    input wen,
-    input [1:0]w_state,
-    input [17:0]w_data_i1,
-    input [17:0]w_data_i2,
-    input [17:0]w_data_i3,
-    input [17:0]w_data_i4,
+    // 4-cycle loop wen_i and sel_i
+    input                               wen_i,
+    input       [`SIZE-1:0]             sel_i,
+    input       [`OUTPUT_WIDTH-1:0]     result_i    [`ROW_SIZE-1:0],
+    output      [`OUTPUT_WIDTH-1:0]     result_o    [`ROW_SIZE-1:0],
 
-    input [1:0]r_row_i,
-    input [1:0]r_column_i,
-    output [17:0]r_data_o,
-
-    input [7:0]id_i,
-    input id_wen,
-    output [7:0]id_o,
-
-    input calculate_complete,
-    input output_complete,
-    output logic weight_valid
+    input       [`ID_WIDTH-1:0]         id_i,
+    input                               id_wen_i,
+    output  reg [`ID_WIDTH-1:0]         id_o
 );
 
-logic [7:0] id;
+reg [`ID_WIDTH-1:0] id;
 
-logic [17:0] reg_array [0:3][0:3];
+reg [`OUTPUT_WIDTH-1:0] reg_array [`ROW_SIZE-1:0][`COLUMN_SIZE-1:0];
 
 always_ff @( posedge clk ) begin
-    if(rst)begin
-        id <= 8'b0;
+    if(rst) begin
+        id <= `ID_WIDTH'b0;
     end
-    else if(id_wen)begin
+    else if(id_wen_i)begin
         id <= id_i;
     end
-    else if(output_complete)begin
-        id <= 8'b0;
+    else begin
+        id <= id;
     end
 end
 
-always_ff @( posedge clk ) begin
-    if(rst)begin
-        weight_valid <= 0;
-    end
-    else begin
-        if(calculate_complete)begin
-            weight_valid <= 1;
-        end
-        else if(output_complete)begin
-            weight_valid <= 0;
-        end
-    end
-end
+assign id_o = id;
     
+wire [`SIZE-1:0] write_sel [`ROW_SIZE-1:0];
+
+genvar s;
+generate
+    for (s = 0; s < `ROW_SIZE; s = s + 1) begin : select
+        if (s == 0) begin
+            assign write_sel[s] = sel_i;
+        end
+        else begin
+            // Circular right shift sel_i by s positions
+            // For a 4-bit signal, s=1: {sel_i[0], sel_i[3:1]}
+            assign write_sel[s] = {sel_i[s-1:0], sel_i[`SIZE-1:s]};
+        end
+    end
+endgenerate
+
 always @(posedge clk) begin
-    if(rst)begin
-        for (integer i = 0; i <= 3; i = i + 1) begin
-            for (integer j = 0; j <= 3; j = j + 1) begin
-                reg_array[i][j] = 18'b0;
+    if(rst) begin : reset
+        for (integer i = 0; i < `ROW_SIZE; i = i + 1) begin
+            for (integer j = 0; j < `COLUMN_SIZE; j = j + 1) begin
+                reg_array[i][j] <= `OUTPUT_WIDTH'b0;
             end            
         end
     end
-    else if(wen) begin
-        case (w_state)
-            2'b00: begin
-                reg_array[0][0] <= w_data_i1;
-                reg_array[3][1] <= w_data_i2;
-                reg_array[2][2] <= w_data_i3;
-                reg_array[1][3] <= w_data_i4;
-            end
-            2'b01: begin
-                reg_array[1][0] <= w_data_i1;
-                reg_array[0][1] <= w_data_i2;
-                reg_array[3][2] <= w_data_i3;
-                reg_array[2][3] <= w_data_i4;
-            end
-            2'b10: begin
-                reg_array[2][0] <= w_data_i1;
-                reg_array[1][1] <= w_data_i2;
-                reg_array[0][2] <= w_data_i3;
-                reg_array[3][3] <= w_data_i4;
-            end
-            2'b11: begin
-                reg_array[3][0] <= w_data_i1;
-                reg_array[2][1] <= w_data_i2;
-                reg_array[1][2] <= w_data_i3;
-                reg_array[0][3] <= w_data_i4;
-            end
-            default: ;
-        endcase
+    else if (wen_i) begin : write
+        for (integer i = 0; i < `ROW_SIZE; i = i + 1) begin
+            for (integer j = 0; j < `COLUMN_SIZE; j = j + 1) begin
+                if (write_sel[i][j]) begin
+                    reg_array[i][j] <= result_i[i];
+                end
+                else begin
+                    reg_array[i][j] <= reg_array[i][j];
+                end
+            end            
+        end
+    end
+    else begin
+        for (integer i = 0; i < `ROW_SIZE; i = i + 1) begin
+            for (integer j = 0; j < `COLUMN_SIZE; j = j + 1) begin
+                reg_array[i][j] <= reg_array[i][j];
+            end            
+        end
     end
 end
 
-assign r_data_o = reg_array[r_row_i][r_column_i];
+always_ff @(posedge clk) begin : read
+    for (integer i = 0; i < `ROW_SIZE; i = i + 1) begin
+        result_o[i] <= reg_array[i][0];
+    end
+end
 
 endmodule
