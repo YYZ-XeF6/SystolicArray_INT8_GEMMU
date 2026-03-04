@@ -2,112 +2,124 @@
 // written into the output buffer diagonally,
 // and then read out one by one in row-major order.
 
-`include "defines.sv"
+// do not use macro
 
-module output_buffer (
+// If a row of valid_q is high,
+// output the corresponding data one by one in row-major order,
+// and then set the valid_q to low one by one.
+
+// Every 4 cycles, a group of 4 valid_i will be set to high,
+// and the corresponding data_i will update at the same time.
+// The output buffer will check the valid_i,
+// and update the result_o accordingly.
+
+// ---- Fix Summary ----
+// 1. valid_q: unpacked -> packed inner dimension, to support &, case matching
+// 2. Removed illegal `break` inside case (not C switch-case)
+// 3. Extracted output logic from for-loop to avoid multi-row overwrite
+// 4. Added priority encoder (always_comb) for row-ready detection
+// 5. Used col_idx + outputting flag as state machine for sequential readout
+// 6. Added result_valid_o to indicate valid output to downstream
+// 7. Resolved row_idx non-blocking assignment read-in-same-cycle hazard
+
+module output_buffer
+(
     input                                   clk,
     input                                   rst,
 
-    // 4-cycle loop wen_i and sel_i
-    input                                   wen_i,
-    input           [`SIZE-1:0]             sel_i,
-    
-    input           [`OUTPUT_WIDTH-1:0]     result_i [`ROW_SIZE-1:0],
-    output  reg     [`OUTPUT_WIDTH-1:0]     result_o,
+    input       [17:0]                      data_i [3:0][3:0],
+    input                                   valid_i [3:0][3:0],
 
-    input           [`ID_WIDTH-1:0]         id_i,
-    input                                   id_wen_i,
-    output  reg     [`ID_WIDTH-1:0]         id_o
+    output  reg [17:0]                      result_o,
+    output  reg                             result_valid_o
 );
 
-reg [`OUTPUT_WIDTH-1:0] reg_array [`ROW_SIZE-1:0][`COLUMN_SIZE-1:0];
+    reg [17:0]  reg_array [3:0][3:0];
+    reg [3:0]   valid_q [3:0];          // [Fix #1] packed inner dimension
+    reg [1:0]   row_idx;
+    reg [1:0]   col_idx;
+    reg         outputting;             // [Fix #5] state flag for sequential readout
 
-always_ff @( posedge clk ) begin
-    if(rst) begin
-        id_o <= `ID_WIDTH'b0;
-    end
-    else if(id_wen_i)begin
-        id_o <= id_i;
-    end
-    else begin
-        id_o <= id_o;
-    end
-end
-    
-wire [`SIZE-1:0] write_sel [`ROW_SIZE-1:0];
-wire [`SIZE-1:0] read_sel = {sel_i[`SIZE-1], sel_i[`SIZE-2:0]};
+    integer i, j;
 
-genvar s;
-generate
-    for (s = 0; s < `ROW_SIZE; s = s + 1) begin : select
-        if (s == 0) begin
-            assign write_sel[s] = sel_i;
+    // [Fix #3/#4] Combinational priority encoder:
+    // Find the first (lowest-index) row where all 4 valid bits are set.
+    reg [1:0]   ready_row;
+    reg         row_found;
+
+    always_comb begin
+        row_found = 1'b0;
+        ready_row = 2'd0;
+        for (integer k = 0; k < 4; k = k + 1) begin
+            if ((valid_q[k] == 4'b1111) && !row_found) begin
+                ready_row = k[1:0];
+                row_found = 1'b1;
+            end
+        end
+    end
+
+    // ---- Sequential Logic ----
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            for (i = 0; i < 4; i = i + 1) begin
+                for (j = 0; j < 4; j = j + 1) begin
+                    reg_array[i][j] <= '0;
+                end
+                valid_q[i] <= 4'b0000;
+            end
+            row_idx        <= 2'd0;
+            col_idx        <= 2'd0;
+            outputting     <= 1'b0;
+            result_o       <= '0;
+            result_valid_o <= 1'b0;
         end
         else begin
-            // Circular right shift sel_i by s positions
-            // For a 4-bit signal, s=1: {sel_i[0], sel_i[3:1]}
-            assign write_sel[s] = {sel_i[s-1:0], sel_i[`SIZE-1:s]};
-        end
-    end
-endgenerate
+            // Default: no valid output
+            result_valid_o <= 1'b0;
+            result_o       <= '0;
 
-reg [`SIZE-1:0] idx;
+            // ---- Write Path: latch incoming data ----
+            for (i = 0; i < 4; i = i + 1) begin
+                for (j = 0; j < 4; j = j + 1) begin
+                    if (valid_i[i][j]) begin
+                        reg_array[i][j] <= data_i[i][j];
+                        valid_q[i][j]   <= 1'b1;
+                    end
+                end
+            end
 
-ring_cnt output_idx #(
-    .size(`SIZE)
-) (
-    .clk(clk),
-    .rst(rst),
-    .enable(1'b1),
-    .set_en(wen_i),
-    .set(`SIZE'b1),
-    .cnt(idx)
-);
+            // ---- Read Path: output one element per cycle ----
+            // [Fix #3] Output logic is OUTSIDE the for-loop,
+            //          preventing multi-row overwrite.
+            // [Fix #7] row_idx is only read after being registered,
+            //          avoiding same-cycle non-blocking hazard.
+            if (outputting) begin
+                // Continue outputting current row
+                result_o       <= reg_array[row_idx][col_idx];
+                result_valid_o <= 1'b1;
+                valid_q[row_idx][col_idx] <= 1'b0;
 
-integer i, j;
-
-always @(posedge clk) begin
-    if(rst) begin : reset
-        for (i = 0; i < `ROW_SIZE; i = i + 1) begin
-            for (j = 0; j < `COLUMN_SIZE; j = j + 1) begin
-                reg_array[i][j] <= `OUTPUT_WIDTH'b0;
-            end            
-        end
-        result_o <= `OUTPUT_WIDTH'b0;
-    end
-    else if (wen_i) begin : write
-        for (i = 0; i < `ROW_SIZE; i = i + 1) begin
-            for (j = 0; j < `COLUMN_SIZE; j = j + 1) begin
-                if (write_sel[i][j]) begin
-                    reg_array[i][j] <= result_i[i];
+                if (col_idx == 2'd3) begin
+                    // Last column done, stop outputting
+                    outputting <= 1'b0;
                 end
                 else begin
-                    reg_array[i][j] <= reg_array[i][j];
+                    col_idx <= col_idx + 2'd1;
                 end
             end
-            case (idx)
-                `SIZE'b0001: result_o <= reg_array[i][0];
-                `SIZE'b0010: result_o <= reg_array[i][1];
-                `SIZE'b0100: result_o <= reg_array[i][2];
-                `SIZE'b1000: result_o <= reg_array[i][3];
-                default: result_o <= `OUTPUT_WIDTH'b0;
-            endcase
-        end
-    end
-    else begin
-        for (i = 0; i < `ROW_SIZE; i = i + 1) begin
-            for (j = 0; j < `COLUMN_SIZE; j = j + 1) begin
-                reg_array[i][j] <= reg_array[i][j];
+            else if (row_found) begin
+                // [Fix #4] Use combinational ready_row instead of
+                //          registering row_idx and reading it same cycle.
+                row_idx        <= ready_row;
+                col_idx        <= 2'd1;             // next cycle outputs col 1
+                outputting     <= 1'b1;
+
+                // Output col 0 immediately using combinational ready_row
+                result_o       <= reg_array[ready_row][0];
+                result_valid_o <= 1'b1;
+                valid_q[ready_row][0] <= 1'b0;
             end
-            case (idx)
-                `SIZE'b0001: result_o <= reg_array[i][0];
-                `SIZE'b0010: result_o <= reg_array[i][1];
-                `SIZE'b0100: result_o <= reg_array[i][2];
-                `SIZE'b1000: result_o <= reg_array[i][3];
-                default: result_o <= `OUTPUT_WIDTH'b0;
-            endcase
         end
     end
-end
 
 endmodule
