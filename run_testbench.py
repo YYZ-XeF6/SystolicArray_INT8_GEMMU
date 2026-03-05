@@ -6,6 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+"""
+    usage: python run_testbench.py [--root <project_root>] [--module <mod1,mod2,...>]
+"""
+
 
 def run_cmd(cmd: list[str], cwd: Path) -> tuple[int, str]:
     proc = subprocess.run(
