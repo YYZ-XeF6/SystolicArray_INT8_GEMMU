@@ -1,6 +1,6 @@
 `include "src/defines.sv"
 
-module pe (
+module pe_fixed_booth (
     input                                       clk,
     input                                       rst,
 
@@ -31,14 +31,14 @@ module pe (
     always_ff @(posedge clk) begin
         if (rst) begin
             cnt <= 2'b00;
-            accum <= `OUTPUT_WIDTH'b0;
-            partial_sum <= `OUTPUT_WIDTH'b0;
-            a_reg <= `DATA_WIDTH'b0;
-            b_reg <= `DATA_WIDTH'b0;
+            accum <= 18'b0;
+            partial_sum <= 18'b0;
+            a_reg <= 8'b0;
+            b_reg <= 8'b0;
         end
         else if (cnt == 2'b00) begin
             case (result_enable)
-                1'b1: accum <= `OUTPUT_WIDTH'b0; // Clear accumulator when starting a new multiplication
+                1'b1: accum <= 18'b0; // Clear accumulator when starting a new multiplication
                 1'b0: accum <= accum; // Hold the current value of the accumulator 
                 default: accum <= accum;
             endcase
