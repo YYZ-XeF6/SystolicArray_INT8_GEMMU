@@ -8,22 +8,22 @@ module pe_fixed_booth (
     input                                       valid_i,
     output      reg                             valid_o,        //valid for next pe, valid for output result
     // every 4 cycles data and weight update
-    input       [`DATA_WIDTH-1:0]               a_i,
-    input       [`DATA_WIDTH-1:0]               b_i,
+    input       [7:0]               a_i,
+    input       [7:0]               b_i,
 
-    output      [`DATA_WIDTH-1:0]               a_o,
-    output      [`DATA_WIDTH-1:0]               b_o,
-    output      [`OUTPUT_WIDTH-1:0]             result_o,
+    output      [7:0]               a_o,
+    output      [7:0]               b_o,
+    output      [17:0]             result_o,
     output      reg                             result_enable
 );
     
-    reg [`DATA_WIDTH-1:0] a_reg;
-    reg [`DATA_WIDTH-1:0] b_reg;
-    reg [`OUTPUT_WIDTH-1:0] partial_sum;
+    reg [7:0] a_reg;
+    reg [7:0] b_reg;
+    reg [17:0] partial_sum;
     
     reg [1:0] cnt;                // cycle counter (0~3)
     reg [3:0] result_cnt;      // result_o counter (16 cycles)
-    reg signed [`OUTPUT_WIDTH-1:0] accum;      // accumulator
+    reg signed [17:0] accum;      // accumulator
     // reg signed [17:0] pp;         // partial product
     // reg signed [17:0] reg_a, reg_2a, reg_2a_n, reg_a_n;
     
