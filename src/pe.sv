@@ -6,7 +6,7 @@ module pe_fixed_booth (
 
     // every 4 cycles valid
     input                                       valid_i,
-    output      reg                             valid_o,        //valid for next pe, valid for output result
+    output      reg                             prop_valid,        //propagate valid for a_o, b_o
     // every 4 cycles data and weight update
     input       [7:0]               a_i,
     input       [7:0]               b_i,
@@ -14,7 +14,7 @@ module pe_fixed_booth (
     output      [7:0]               a_o,
     output      [7:0]               b_o,
     output      [17:0]             result_o,
-    output      reg                             result_enable
+    output      reg                             result_enable   //enable for result_o
 );
     
     reg [7:0] a_reg;
@@ -24,9 +24,7 @@ module pe_fixed_booth (
     reg [1:0] cnt;                // cycle counter (0~3)
     reg [3:0] result_cnt;      // result_o counter (16 cycles)
     reg signed [17:0] accum;      // accumulator
-    // reg signed [17:0] pp;         // partial product
-    // reg signed [17:0] reg_a, reg_2a, reg_2a_n, reg_a_n;
-    
+
     // Register inputs when valid_i is high
     always_ff @(posedge clk) begin
         if (rst) begin
@@ -45,9 +43,6 @@ module pe_fixed_booth (
             if(valid_i) begin
                 a_reg <= a_i;
                 b_reg <= b_i;
-                //a_reg <= {{10{a_i[7]}}, a_i};   // sign-extend to 18 bits
-                //b_reg <= {{10{b_i[7]}}, b_i};
-
                 //reg_a <= a_reg;                                 // +a 
                 //reg_2a <= {a_reg[16:0], 1'b0 };                 // +2a
                 //reg_2a_n <= {{~a_reg[16:0] + 1'b1}, 1'b0 };     // -2a
@@ -101,16 +96,16 @@ module pe_fixed_booth (
         end
     end
 
-    //valid_o generation for a_o, b_o
+    //prop_valid generation for a_o, b_o
     always_ff @( posedge clk ) begin
         if(rst) begin
-            valid_o <= 1'b0;
+            prop_valid <= 1'b0;
         end
         else if (cnt == 2'b11) begin
-            valid_o <= 1'b1;            //valid_o is valid for 1 cycle
+            prop_valid <= 1'b1;            //prop_valid is valid for 1 cycle
         end 
         else begin
-            valid_o <= 1'b0;
+            prop_valid <= 1'b0;
         end
     end
 
@@ -136,8 +131,8 @@ module pe_fixed_booth (
         end
     end
 
-    assign a_o = valid_o ? a_reg : 8'b0;
-    assign b_o = valid_o ? b_reg : 8'b0;
+    assign a_o = prop_valid ? a_reg : 8'b0;
+    assign b_o = prop_valid ? b_reg : 8'b0;
     assign result_o = result_enable ? accum : 18'b0;
 
 endmodule
