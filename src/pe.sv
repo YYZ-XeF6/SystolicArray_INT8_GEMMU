@@ -1,6 +1,4 @@
-`include "src/defines.sv"
-
-module pe_fixed_booth (
+module pe (
     input                                       clk,
     input                                       rst,
 
