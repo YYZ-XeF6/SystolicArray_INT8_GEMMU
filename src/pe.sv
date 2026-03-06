@@ -1,14 +1,15 @@
 module pe (
     input                                       clk,
     input                                       rst,
-
+    
     // every 4 cycles valid
     input                                       valid_i,
-    output      reg                             prop_valid,        //propagate valid for a_o, b_o
+    
     // every 4 cycles data and weight update
     input       [7:0]               a_i,
     input       [7:0]               b_i,
 
+    output      reg                             prop_valid,        //propagate valid for a_o, b_o
     output      [7:0]               a_o,
     output      [7:0]               b_o,
     output      [17:0]             result_o,
