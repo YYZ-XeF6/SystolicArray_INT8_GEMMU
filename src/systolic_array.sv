@@ -12,7 +12,7 @@ module systolic_array (
     output sa_result_enable [3:0][3:0],
     output [1:0] id_o_array [3:0]
 );
-    reg [8:0] di10, di20, di21, di30, di31, di32;   //reg[8] valid
+    reg [8:0] di10, di20, di21, di30, di31, di32;   //reg[8]---valid
     reg [8:0] wi01, wi02, wi12, wi03, wi13, wi23;
 
     pe pe00 (
@@ -39,10 +39,9 @@ module systolic_array (
         end
         else begin
             wi01 <= data_valid? {weight_valid, weight_i[15:8]} : wi01;
-            // b_i01 <= prop_valid00? wi01[7:0] : b_i01;
         end
     end
-    assign b_i01 = prop_valid00? wi01[7:0] : 8'b0;//???
+    assign b_i01 = prop_valid00? wi01[7:0] : 8'b0;
     wire [7:0] b_i01;
     pe pe01 (
         .clk(clk),
@@ -70,7 +69,6 @@ module systolic_array (
         else begin
             wi12 <= data_valid? {weight_valid, weight_i[23:16]} : wi12;
             wi02 <= prop_valid00? wi12 : wi02;
-            // b_i02 <= prop_valid01? wi02[7:0] : b_i02;
         end
     end
     assign b_i02 = prop_valid01? wi02[7:0] : 8'b0;
@@ -103,7 +101,6 @@ module systolic_array (
             wi23 <= data_valid? {weight_valid, weight_i[31:24]} : wi23;
             wi13 <= prop_valid00? wi23 : wi13;
             wi03 <= prop_valid01? wi13 : wi03;
-            // b_i03 <= prop_valid02? wi03[7:0] : b_i03;
         end
     end
     assign b_i03 = prop_valid02? wi03[7:0] : 8'b0;
@@ -129,13 +126,11 @@ module systolic_array (
     always_ff @( posedge clk ) begin
         if(rst) begin
             di10 <= 9'b0;
-            // a_i10 <= 9'b0;
             id_i10_di10 <= 2'b00;
         end
         else begin
             di10 <= weight_valid? {data_valid, data_i[15:8]} : di10;
             id_i10_di10 <= data_valid? id : id_i10_di10;
-            // a_i10 <= prop_valid00? di10 : a_i10;
         end
     end
     assign a_i10 = prop_valid00? di10 : 9'b0;
@@ -217,14 +212,12 @@ module systolic_array (
         if(rst) begin
             di20 <= 9'b0;
             di21 <= 9'b0;
-            // a_i20 <= 9'b0;
             id_i20_di21 <= 2'b00;
             id_i20_di20 <= 2'b00;
         end
         else begin
             di21 <= weight_valid? {data_valid, data_i[23:16]} : di21;
             di20 <= prop_valid00? di21 : di20;
-            // a_i20 <= prop_valid10? di20 : a_i20;
             id_i20_di21 <= data_valid? id : id_i20_di21;
             id_i20_di20 <= prop_valid00? id_i20_di21 : id_i20_di20;
         end
@@ -309,7 +302,6 @@ module systolic_array (
             di30 <= 9'b0;
             di31 <= 9'b0;
             di32 <= 9'b0;
-            // a_i30 <= 9'b0;
             id_i30_di32 <= 2'b00;
             id_i30_di31 <= 2'b00;
             id_i30_di30 <= 2'b00;
@@ -318,7 +310,6 @@ module systolic_array (
             di32 <= weight_valid? {data_valid, data_i[31:24]} : di32;
             di31 <= prop_valid00? di32 : di31;
             di30 <= prop_valid10? di31 : di30;
-            // a_i30 <= prop_valid20? di30 : a_i30;
             id_i30_di32 <= data_valid? id : id_i30_di32;
             id_i30_di31 <= prop_valid00? id_i30_di32 : id_i30_di31;
             id_i30_di30 <= prop_valid10? id_i30_di31 : id_i30_di30;

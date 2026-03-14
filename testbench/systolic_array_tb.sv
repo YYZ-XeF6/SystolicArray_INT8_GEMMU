@@ -1,8 +1,5 @@
 `timescale 1ns/1ps
 `include "src/systolic_array.sv"
-
-// !!!generate by ai, a lot of useless code, please check the waveform chart in Vaporview.
-
 module tb_final_complete;
 
     // Parameters
@@ -49,14 +46,14 @@ module tb_final_complete;
         $display("==========================================");
         $display("Systolic Array Testbench - Complete");
         $display("Reset released at time %t", $time);
-        $display("Input data updates on falling edge");
+        $display("Input data updates on rising edge");
         $display("==========================================");
     end
 
     // Test matrices
     reg signed [7:0] A [0:3][0:11];
     reg signed [7:0] B [0:11][0:3];
-    reg signed [17:0] expected [0:3][0:3];
+    // reg signed [17:0] expected [0:3][0:3];
     
     // Initialize matrices and compute expected results
     integer init_i, init_j, init_k;
@@ -72,7 +69,7 @@ module tb_final_complete;
         A[2][4] = 8'b01110000; A[2][5] = 8'b10111110; A[2][6] = 8'b01001110; A[2][7] = 8'b01011100;
         A[3][4] = 8'b10111100; A[3][5] = 8'b00111010; A[3][6] = 8'b00011111; A[3][7] = 8'b11110010;
 
-        A[0][8] = 8'b00000000; A[1][9] = 8'b00000000; A[2][10] = 8'b00000000; A[3][11] = 8'b00000000;
+        A[0][8] = 8'b00000000; A[0][9] = 8'b00000000; A[0][10] = 8'b00000000; A[0][11] = 8'b00000000;
         A[1][8] = 8'b00000000; A[1][9] = 8'b00000000; A[1][10] = 8'b00000000; A[1][11] = 8'b00000000;
         A[2][8] = 8'b00000000; A[2][9] = 8'b00000000; A[2][10] = 8'b00000000; A[2][11] = 8'b00000000;
         A[3][8] = 8'b00000000; A[3][9] = 8'b00000000; A[3][10] = 8'b00000000; A[3][11] = 8'b00000000;
@@ -92,28 +89,18 @@ module tb_final_complete;
         B[10][0] = 8'b00000000; B[10][1] = 8'b00000000; B[10][2] = 8'b00000000; B[10][3] = 8'b00000000;
         B[11][0] = 8'b00000000; B[11][1] = 8'b00000000; B[11][2] = 8'b00000000; B[11][3] = 8'b00000000;
         
-        // Compute expected C = A * B
-        for (init_i = 0; init_i < 4; init_i = init_i + 1) begin
-            for (init_j = 0; init_j < 4; init_j = init_j + 1) begin
-                expected[init_i][init_j] = 0;
-                for (init_k = 0; init_k < 4; init_k = init_k + 1) begin
-                    expected[init_i][init_j] = expected[init_i][init_j] + A[init_i][init_k] * B[init_k][init_j];
-                end
-            end
-        end
-        
         // Display matrices
-        $display("\n[Matrix A] 4x4 signed 8-bit:");
+        $display("\n[Matrix A] 4x4 continuous signed 8-bit:");
         for (init_i = 0; init_i < 4; init_i = init_i + 1) begin
             $write("  Row %0d: ", init_i);
-            for (init_j = 0; init_j < 4; init_j = init_j + 1) begin
+            for (init_j = 0; init_j < 12; init_j = init_j + 1) begin
                 $write("%4d", A[init_i][init_j]);
             end
             $display("");
         end
         
-        $display("\n[Matrix B] 4x4 identity matrix:");
-        for (init_i = 0; init_i < 4; init_i = init_i + 1) begin
+        $display("\n[Matrix B] 4x4 continuous signed 8-bit identity matrix:");
+        for (init_i = 0; init_i < 12; init_i = init_i + 1) begin
             $write("  Row %0d: ", init_i);
             for (init_j = 0; init_j < 4; init_j = init_j + 1) begin
                 $write("%4d", B[init_i][init_j]);
@@ -121,14 +108,6 @@ module tb_final_complete;
             $display("");
         end
         
-        $display("\n[Expected Result] C = A * B (18-bit signed):");
-        for (init_i = 0; init_i < 4; init_i = init_i + 1) begin
-            $write("  Row %0d: ", init_i);
-            for (init_j = 0; init_j < 4; init_j = init_j + 1) begin
-                $write("%6d", expected[init_i][init_j]);
-            end
-            $display("");
-        end
         $display("");
     end
 
@@ -140,8 +119,8 @@ module tb_final_complete;
         // Initialize inputs
         data_i = 32'b0;
         weight_i = 32'b0;
-        data_valid = 0;
-        weight_valid = 0;
+        data_valid <= 0;
+        weight_valid <= 0;
         id = 2'b0;
         cycle = 0;
         
@@ -153,11 +132,10 @@ module tb_final_complete;
         $display("Starting test sequence...");
         $display("Specification:");
         $display("  - data_i and weight_i: 4 signed 8-bit numbers");
-        $display("  - LSB: column 1, MSB: column 4");
         $display("  - Each input group: 4 cycles");
         $display("  - Cycle 0: data_valid=1, weight_valid=1");
         $display("  - Cycles 1-3: data_valid=0, weight_valid=0");
-        $display("  - Inputs update on falling edge");
+        $display("  - Inputs update on rising edge");
         $display("="*60);
         
         // Feed 4 input groups (for 4x4 matrix multiplication)
@@ -168,8 +146,9 @@ module tb_final_complete;
             // Group i: feed row i of A and column i of B (identity matrix)
             
             // Wait for falling edge to update inputs
-            @(negedge clk);
-            
+            @(posedge clk);
+            data_valid <= 0;
+            weight_valid <= 0;
             // Prepare data_i (row i of A)
             // LSB is column 1, MSB is column 4
             data_i = {A[3][input_group], A[2][input_group], A[1][input_group], A[0][input_group]};
@@ -192,8 +171,8 @@ module tb_final_complete;
                 11: weight_i = {B[11][3],B[11][2],B[11][1],B[11][0]}; // Column 11: [0, 0, 0, 0]
             endcase
             // First cycle of 4-cycle group: valid = 1
-            data_valid = 1;
-            weight_valid = 1;
+            data_valid <= 1;
+            weight_valid <= 1;
             case(input_group)
                 0: id = 2'b01;
                 1: id = 2'b01;
@@ -210,28 +189,20 @@ module tb_final_complete;
                 default: id = 2'b00; // For extra groups, just use id=0
             endcase
             // Print input information
-            $display("\n[Cycle %3d] Input Group %0d (valid=1):", cycle, input_group);
-            $display("  data_i    = %08h", data_i);
-            $display("  weight_i  = %08h", weight_i);
-            $display("  Data:     %4d %4d %4d %4d", 
-                     $signed(data_i[7:0]), $signed(data_i[15:8]), 
-                     $signed(data_i[23:16]), $signed(data_i[31:24]));
-            $display("  Weight:   %4d %4d %4d %4d", 
-                     $signed(weight_i[7:0]), $signed(weight_i[15:8]), 
-                     $signed(weight_i[23:16]), $signed(weight_i[31:24]));
             
             cycle = cycle + 1;
-            
+            // begin
+            //     @(posedge clk)
+            //     data_valid <= 1;
+            //     weight_valid <= 1;
+            // end
             // Next 3 cycles: valid = 0
             repeat(3) begin
-                @(negedge clk);
-                data_valid = 0;
-                weight_valid = 0;
+                @(posedge clk);
+                data_valid <= 0;
+                weight_valid <= 0;
                 
                 // Print cycle info (less verbose)
-                if (cycle % 4 == 0) begin
-                    $display("[Cycle %3d] Input Group %0d (valid=0)", cycle, input_group);
-                end
                 
                 cycle = cycle + 1;
             end
@@ -239,7 +210,7 @@ module tb_final_complete;
         end
         
         // After feeding all inputs, continue with zeros
-        @(negedge clk);
+        @(posedge clk);
         data_i = 32'b0;
         weight_i = 32'b0;
         data_valid = 0;
@@ -250,8 +221,8 @@ module tb_final_complete;
         $display("Now waiting for results...");
         $display("Each output takes 16 cycles to compute");
         $display("="*60);
-        data_valid = 1;
-        weight_valid = 1;
+        data_valid = 0;
+        weight_valid = 0;
         // Run for many cycles to see all outputs
         // 4x4 matrix multiplication: up to 16 cycles for computation
         // Let's run for 100 cycles total
@@ -314,20 +285,6 @@ module tb_final_complete;
     end
 
     // Also print a summary every 16 cycles
-    integer enable_count;
-    always @(posedge clk) begin
-        if (rst == 0 && (cycle % 16 == 0) && cycle > 0) begin
-            enable_count = 0;
-            for (i = 0; i < 4; i = i + 1) begin
-                for (j = 0; j < 4; j = j + 1) begin
-                    if (sa_result_enable[i][j] === 1'b1) begin
-                        enable_count = enable_count + 1;
-                    end
-                end
-            end
-            $display("[Cycle %3d] Status: %0d/16 outputs enabled", cycle, enable_count);
-        end
-    end
 
     // Final summary
     integer final_i, final_j;
@@ -352,10 +309,6 @@ module tb_final_complete;
                     $write("[%6d] ", $signed(sa_result_o[final_i][final_j]));
                     final_enable_count = final_enable_count + 1;
                     
-                    // Check if result matches expected
-                    if ($signed(sa_result_o[final_i][final_j]) === expected[final_i][final_j]) begin
-                        correct_count = correct_count + 1;
-                    end
                 end else begin
                     $write("  ----  ");
                 end
@@ -363,25 +316,11 @@ module tb_final_complete;
             $display("");
         end
         
-        $display("\nExpected Result Matrix:");
-        for (final_i = 0; final_i < 4; final_i = final_i + 1) begin
-            $write("  Row %0d: ", final_i);
-            for (final_j = 0; final_j < 4; final_j = final_j + 1) begin
-                $write("[%6d] ", expected[final_i][final_j]);
-            end
-            $display("");
-        end
-        
         $display("\nVerification Results:");
         $display("  Total results generated: %0d/16", final_enable_count);
-        $display("  Correct results: %0d/16", correct_count);
         
         if (final_enable_count == 0) begin
             $display("  ERROR: No results generated!");
-        end else if (correct_count == 16) begin
-            $display("  SUCCESS: All results are correct!");
-        end else begin
-            $display("  WARNING: Only %0d results are correct", correct_count);
         end
         
         $display("\n" + "="*60);

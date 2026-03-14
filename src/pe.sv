@@ -10,9 +10,9 @@ module pe (
     input       [7:0]               b_i,
     input       [1:0]              id_i,              //id for a_i and b_i, used for matching the result_o
 
-    output      reg                             prop_valid,        //propagate valid for a_o, b_o
-    output      [7:0]               a_o,
-    output      [7:0]               b_o,
+    output      reg                    prop_valid,        //propagate valid for a_o, b_o
+    output      reg [7:0]               a_o,
+    output      reg [7:0]               b_o,
     output      [17:0]              result_o,
     output      reg                 result_enable,   //enable for result_o
     output      reg [1:0]               id_o               //id for result_o, used for matching the result_o
@@ -27,6 +27,7 @@ module pe (
     reg signed [17:0] accum;      // accumulator
 
     // Register inputs when valid_i is high
+
     always_ff @(posedge clk) begin
         if (rst) begin
             cnt <= 2'b00;
@@ -34,9 +35,11 @@ module pe (
             partial_sum <= 18'b0;
             a_reg <= 8'b0;
             b_reg <= 8'b0;
+            a_o <= 8'b0;
+            b_o <= 8'b0;
             prop_valid <= 1'b0;
         end
-        else if (cnt == 2'b00) begin
+        else if (cnt == 2'b00) begin //cnt == 2'b00
             prop_valid <= 1'b0;
             case (result_enable)
                 1'b1: accum <= 18'b0; // Clear accumulator when starting a new multiplication
@@ -46,6 +49,7 @@ module pe (
             if(valid_i) begin
                 a_reg <= a_i;
                 b_reg <= b_i;
+            // if(valid_i) begin
                 //reg_a <= a_reg;                                 // +a 
                 //reg_2a <= {a_reg[16:0], 1'b0 };                 // +2a
                 //reg_2a_n <= {{~a_reg[16:0] + 1'b1}, 1'b0 };     // -2a
@@ -96,28 +100,18 @@ module pe (
                 end
             endcase
             cnt <= 2'b00;
-            prop_valid <= 1'b1;
+            prop_valid <= 1'b1; //
+            a_o <= a_reg;
+            b_o <= b_reg;
         end
     end
-
-    //prop_valid generation for a_o, b_o
-    // always_ff @( negedge clk ) begin
-    //     if(rst) begin
-    //         prop_valid <= 1'b0;
-    //     end
-    //     else if (cnt == 2'b11) begin
-    //         prop_valid <= 1'b1;            //prop_valid is valid for 1 cycle
-    //     end 
-    //     else begin
-    //         prop_valid <= 1'b0;
-    //     end
-    // end
 
     reg [1:0] id_i_reg;
     always_ff @( posedge clk ) begin
         if(rst) begin
             result_cnt <= 4'b0000;
             result_enable <= 1'b0;
+            // result_o <= 18'b0;
             id_i_reg <= 2'b00;
             id_o <= 2'b00;
         end
@@ -140,8 +134,8 @@ module pe (
         end
     end
 
-    assign a_o = prop_valid ? a_reg : 8'b0;
-    assign b_o = prop_valid ? b_reg : 8'b0;
+    // assign a_o = prop_valid ? a_reg : 8'b0;
+    // assign b_o = prop_valid ? b_reg : 8'b0;
     assign result_o = result_enable ? accum : 18'b0;
 
 endmodule
