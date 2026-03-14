@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`include "src/systolic_array.sv"
 module tb_final_complete;
 
     // Parameters
