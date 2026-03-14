@@ -68,7 +68,7 @@ module data_buffer_tb;
     logic [1:0] hold_id_ref;
     logic [7:0] hold_data_ref [3:0];
 
-    task automatic drive_and_check(
+    task automatic drive(
         input logic       s_write_en,
         input logic       s_valid,
         input logic [1:0] s_addr,
@@ -113,20 +113,20 @@ module data_buffer_tb;
         rst = 1'b0;
 
         // directed case A
-        drive_and_check(1'b1, 1'b1, 2'd0, 8'h11, 2'd1);
-        drive_and_check(1'b1, 1'b1, 2'd1, 8'h22, 2'd1);
-        drive_and_check(1'b1, 1'b1, 2'd2, 8'h33, 2'd1);
-        drive_and_check(1'b1, 1'b1, 2'd3, 8'h44, 2'd1); // flush
-        drive_and_check(1'b1, 1'b1, 2'd0, 8'hab, 2'd1);
-        drive_and_check(1'b1, 1'b1, 2'd1, 8'hbc, 2'd1);
-        drive_and_check(1'b1, 1'b1, 2'd2, 8'hcd, 2'd1);
-        drive_and_check(1'b1, 1'b1, 2'd3, 8'hde, 2'd1);
+        drive(1'b1, 1'b1, 2'd0, 8'h11, 2'd1);
+        drive(1'b1, 1'b1, 2'd1, 8'h22, 2'd1);
+        drive(1'b1, 1'b1, 2'd2, 8'h33, 2'd1);
+        drive(1'b1, 1'b1, 2'd3, 8'h44, 2'd1); // flush
+        drive(1'b1, 1'b1, 2'd0, 8'hab, 2'd1);
+        drive(1'b1, 1'b1, 2'd1, 8'hbc, 2'd1);
+        drive(1'b1, 1'b1, 2'd2, 8'hcd, 2'd1);
+        drive(1'b1, 1'b1, 2'd3, 8'hde, 2'd1);
 
         // directed case B: overwrite same addr before flush
-        drive_and_check(1'b1, 1'b1, 2'd0, 8'h1a, 2'd2);
-        drive_and_check(1'b1, 1'b1, 2'd1, 8'h2b, 2'd2);
-        drive_and_check(1'b1, 1'b1, 2'd2, 8'h3c, 2'd2);
-        drive_and_check(1'b1, 1'b1, 2'd3, 8'h4d, 2'd2); // flush
+        drive(1'b1, 1'b1, 2'd0, 8'h1a, 2'd2);
+        drive(1'b1, 1'b1, 2'd1, 8'h2b, 2'd2);
+        drive(1'b1, 1'b1, 2'd2, 8'h3c, 2'd2);
+        drive(1'b1, 1'b1, 2'd3, 8'h4d, 2'd2); // flush
 
         // random stress: enough data
         // 400 cycles with random write/valid/addr/id/data
@@ -136,12 +136,12 @@ module data_buffer_tb;
             r_addr  = i % 4;
             r_id    = (i % 16) / 4; // cycle through id 0,1,2,3
             r_data  = $urandom_range(0, 255);
-            drive_and_check(r_we, r_valid, r_addr, r_data, r_id);
+            drive(r_we, r_valid, r_addr, r_data, r_id);
         end
 
         // tail idle cycles to finish any hold window
         repeat (8) begin
-            drive_and_check(1'b0, 1'b0, 2'd0, 8'h00, 2'd0);
+            drive(1'b0, 1'b0, 2'd0, 8'h00, 2'd0);
         end
 
         if (dut.valid_o !== 1'b0 || high_len_cnt != 0) begin
