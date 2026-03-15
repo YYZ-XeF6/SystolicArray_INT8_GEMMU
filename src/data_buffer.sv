@@ -9,6 +9,7 @@ module data_buffer
 (
 	input                                   clk,
 	input                                   rst,
+	input								   	flush_i,
 
 	// task id, 00 for invalid/idle, 01-11 for valid tasks
 	input			[1:0]					id_i,
@@ -59,7 +60,7 @@ module data_buffer
 	// This means all four rows are valid after the current write,
 	// so output the full column in the same cycle.
 	always_ff @(posedge clk) begin
-		if (rst) begin : reset
+		if (rst || flush_i) begin : reset
 			for (integer i = 0; i < 4; i = i + 1) begin
 				reg_array[i] <= '0;
 				data_result[i] <= '0;

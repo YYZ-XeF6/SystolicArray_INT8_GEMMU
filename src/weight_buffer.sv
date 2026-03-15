@@ -1,4 +1,4 @@
-/// @brief 4*4 weight buffer, support row-read and element-write
+/// @brief 4*4 weight buffer, support row-read (combinational) and element-write (sequential)
 
 
 module weight_buffer
@@ -6,13 +6,7 @@ module weight_buffer
     input                                   clk,
     input                                   rst,
 
-    // Pulse read_req_i high for one cycle to trigger one row read.
-    // The "update every 4 cycles" cadence is handled by the external controller;
-    // this buffer does not implement any internal 4-cycle counter.
-    input                                   read_req_i,
-
-    // only upper 2bits of r_addr_i are used for row-read
-    input           [3:0]                   r_addr_i,
+    input           [1:0]                   r_addr_i,
 
     // all 4 bits of w_addr_i are used for element-write
     input           [3:0]                   w_addr_i,
@@ -54,19 +48,16 @@ module weight_buffer
             end
         
         end
-        // writing priority is higher than reading
-        else if (read_req_i) begin : read
-            // r_addr_i[3:2] selects row
-            // r_addr_i[1:0] is ignored in row-read mode
-            for (i = 0; i < 4; i = i + 1) begin
-                weight_o[i] <= reg_array[r_addr_i[3:2]][i];
-            end
-            valid_o <= 1'b1;
-        end
         else begin : hold
             for (i = 0; i < 4; i = i + 1) begin
                 weight_o[i] <= weight_o[i];
             end
+        end
+    end
+
+    always_comb begin
+        for (i = 0; i < 4; i = i + 1) begin
+            weight_o[i] = reg_array[r_addr_i][i];
         end
     end
     

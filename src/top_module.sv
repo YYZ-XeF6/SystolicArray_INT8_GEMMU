@@ -6,7 +6,7 @@ module top_module (
     input [7:0] data_i,
 
     output logic [17:0] result_o,
-    output logic valid_o
+    output logic valid_o,
     output logic [1:0] id_o
 );
 
@@ -17,9 +17,9 @@ module top_module (
     logic ctrl_data_we_o;
     logic ctrl_data_valid_o;
     logic [7:0] ctrl_weight_o;
-    logic [3:0] ctrl_w_addr_o;
+    logic [3:0] ctrl_weight_w_addr_o;
     logic ctrl_weight_we_o;
-    logic ctrl_weight_req_o;
+    logic [1:0] ctrl_weight_r_addr_o;
     logic ctrl_flush_o;
 
     // data & weight buffer wires
@@ -56,9 +56,9 @@ module top_module (
         .data_valid_o(ctrl_data_valid_o),
 
         .weight_o(ctrl_weight_o),
-        .weight_addr_o(ctrl_w_addr_o),
+        .weight_addr_o(ctrl_weight_w_addr_o),
         .weight_we_o(ctrl_weight_we_o),
-        .weight_req_o(ctrl_weight_req_o),
+        .weight_r_addr_o(ctrl_weight_r_addr_o),
 
         .flush_o(ctrl_flush_o)
     );
@@ -67,6 +67,8 @@ module top_module (
     data_buffer u_data_buffer (
         .clk(clk),
         .rst(rst),
+        .flush_i(ctrl_flush_o),
+        
         .id_i(ctrl_id_o),
         .valid_i(ctrl_data_valid_o),
         .addr_i(ctrl_data_addr_o),
@@ -82,9 +84,8 @@ module top_module (
     weight_buffer u_weight_buffer (
         .clk(clk),
         .rst(rst),
-        .read_req_i(ctrl_weight_req_o),
-        .r_addr_i(ctrl_w_addr_o),
-        .w_addr_i(ctrl_w_addr_o),
+        .r_addr_i(ctrl_weight_r_addr_o),
+        .w_addr_i(ctrl_weight_w_addr_o),
         .write_en_i(ctrl_weight_we_o),
         .weight_i(ctrl_weight_o),
 
@@ -103,6 +104,7 @@ module top_module (
     systolic_array u_systolic_array (
         .clk(clk),
         .rst(rst),
+        .flush_i(ctrl_flush_o),
 
         .data_i(sa_data_i),
         .weight_i(sa_weight_i),
@@ -123,6 +125,8 @@ module top_module (
     output_buffer u_output_buffer (
         .clk(clk),
         .rst(rst),
+        .flush_i(ctrl_flush_o),
+        
         .data_i(sa_result_o),
         .valid_i(sa_result_enable),
         .id_i(sa_id_o_array),

@@ -4,6 +4,7 @@ module systolic_array (
     input [31:0] weight_i,
     input clk,
     input rst,
+    input flush_i,
     input data_valid,
     input weight_valid,
     input [1:0] id,
@@ -12,13 +13,15 @@ module systolic_array (
     output sa_result_enable [3:0][3:0],
     output [1:0] id_o_array [3:0][3:0]
 );
+
     reg [8:0] di10, di20, di21, di30, di31, di32;   //reg[8]---valid
     reg [8:0] wi01, wi02, wi12, wi03, wi13, wi23;
 
     pe pe00 (
         .clk(clk),
         .rst(rst),
-        .valid_i(data_valid),   //?? data and weight, &?
+        .flush(flush_i),
+        .valid_i(data_valid),
         .a_i(data_i[7:0]),
         .b_i(weight_i[7:0]),
         .id_i(id),             //id for a_i and b_i, used for matching the result_o
@@ -46,7 +49,8 @@ module systolic_array (
     pe pe01 (
         .clk(clk),
         .rst(rst),
-        .valid_i(prop_valid00),  //
+        .flush(flush_i),
+        .valid_i(prop_valid00),
         .a_i(a_o00),
         .b_i(b_i01),
         .id_i(id_o00),
@@ -76,6 +80,7 @@ module systolic_array (
     pe pe02 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid01),
         .a_i(a_o01),
         .b_i(b_i02),
@@ -108,6 +113,7 @@ module systolic_array (
     pe pe03 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid02),
         .a_i(a_o02),
         .b_i(b_i03),
@@ -139,6 +145,7 @@ module systolic_array (
     pe pe10 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(a_i10[8]),
         .a_i(a_i10[7:0]),
         .b_i(b_o00),
@@ -157,6 +164,7 @@ module systolic_array (
     pe pe11 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid10),
         .a_i(a_o10),
         .b_i(b_o01),
@@ -175,6 +183,7 @@ module systolic_array (
     pe pe12 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid11),
         .a_i(a_o11),
         .b_i(b_o02),
@@ -193,6 +202,7 @@ module systolic_array (
     pe pe13 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid12),
         .a_i(a_o12),
         .b_i(b_o03),
@@ -228,6 +238,7 @@ module systolic_array (
     pe pe20 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(a_i20[8]),
         .a_i(a_i20[7:0]),
         .b_i(b_o10),
@@ -246,6 +257,7 @@ module systolic_array (
     pe pe21 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid20),
         .a_i(a_o20),
         .b_i(b_o11),
@@ -264,6 +276,7 @@ module systolic_array (
     pe pe22 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid21),
         .a_i(a_o21),
         .b_i(b_o12),
@@ -282,6 +295,7 @@ module systolic_array (
     pe pe23 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid22),
         .a_i(a_o22),
         .b_i(b_o13),
@@ -321,6 +335,7 @@ module systolic_array (
     pe pe30 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(a_i30[8]),
         .a_i(a_i30[7:0]),
         .b_i(b_o20),
@@ -339,6 +354,7 @@ module systolic_array (
     pe pe31 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid30),
         .a_i(a_o30),
         .b_i(b_o21),
@@ -357,6 +373,7 @@ module systolic_array (
     pe pe32 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid31),
         .a_i(a_o31),
         .b_i(b_o22),
@@ -375,6 +392,7 @@ module systolic_array (
     pe pe33 (
         .clk(clk),
         .rst(rst),
+        .flush(flush_i),
         .valid_i(prop_valid32),
         .a_i(a_o32),
         .b_i(b_o23),
@@ -406,6 +424,5 @@ module systolic_array (
     assign id_o_array[3][1] = sa_result_enable[3][1] ? id_o31 : 2'b00;
     assign id_o_array[3][2] = sa_result_enable[3][2] ? id_o32 : 2'b00;
     assign id_o_array[3][3] = sa_result_enable[3][3] ? id_o33 : 2'b00;
-    
 
 endmodule

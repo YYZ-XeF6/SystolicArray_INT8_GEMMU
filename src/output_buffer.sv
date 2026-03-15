@@ -15,6 +15,7 @@ module output_buffer
 (
     input                                   clk,
     input                                   rst,
+    input                                   flush_i,
 
     input       [17:0]                      data_i [3:0][3:0],
     input                                   valid_i [3:0][3:0],
@@ -52,7 +53,7 @@ module output_buffer
 
     // ---- Sequential Logic ----
     always_ff @(posedge clk) begin
-        if (rst) begin
+        if (rst || flush_i) begin
             for (i = 0; i < 4; i = i + 1) begin
                 for (j = 0; j < 4; j = j + 1) begin
                     result_array[i][j] <= '0;

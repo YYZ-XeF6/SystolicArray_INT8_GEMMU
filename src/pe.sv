@@ -1,6 +1,7 @@
 module pe (
     input                                       clk,
     input                                       rst,
+    input                                       flush,
     
     // every 4 cycles valid
     input                                       valid_i,
@@ -29,7 +30,7 @@ module pe (
     // Register inputs when valid_i is high
 
     always_ff @(posedge clk) begin
-        if (rst) begin
+        if (rst || flush) begin
             cnt <= 2'b00;
             accum <= 18'b0;
             partial_sum <= 18'b0;
@@ -108,7 +109,7 @@ module pe (
 
     reg [1:0] id_i_reg;
     always_ff @( posedge clk ) begin
-        if(rst) begin
+        if(rst || flush) begin
             result_cnt <= 4'b0000;
             result_enable <= 1'b0;
             // result_o <= 18'b0;

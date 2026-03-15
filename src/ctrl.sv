@@ -15,16 +15,15 @@ module ctrl (
     output  logic     [7:0]                   weight_o,
     output  logic     [3:0]                   weight_addr_o,
     output  logic                             weight_we_o,
-    output  logic                             weight_req_o,
+    output  logic     [1:0]                   weight_r_addr_o,
 
     output  logic                             flush_o
 );
 
-    // 内部寄存器
-    logic [3:0] weight_counter;      // 权重地址计数器
+    logic [3:0] weight_counter;      // 权重写地址计数器
     logic [3:0] data_counter; 
+    logic [1:0] weight_r_addr;
     
-    // 输出寄存器初始化
     always_ff @(posedge clk or posedge rst) begin
         if (rst) begin
             id_o <= 2'b0;
@@ -34,21 +33,20 @@ module ctrl (
             weight_o <= 8'b0;
             weight_addr_o <= 4'b0;
             weight_we_o <= 1'b0;
-            weight_req_o <= 1'b0;
             data_valid_o <= 1'b0;
             flush_o <= 1'b0;
             weight_counter <= 4'b0;
+            weight_r_addr <= 2'b0;
+            weight_r_addr_o <= 2'b0;
         end else begin
             // 默认输出清零
             data_we_o <= 1'b0;
             weight_we_o <= 1'b0;
-            weight_req_o <= 1'b0;
             flush_o <= 1'b0;
             
             // 处理权重写入指令 (inst_i=1, 高优先级)
             if (inst_i) begin
-                weight_req_o <= 1'b1;
-                flush_o <= 1'b1;      // 权重写入时冲刷
+                flush_o <= 1'b1;
                 
                 // 写入权重数据
                 weight_o <= input_i;
@@ -57,6 +55,10 @@ module ctrl (
                 
                 // 更新权重地址计数器 (0-15循环)
                 weight_counter <= (weight_counter == 4'd15) ? 4'd0 : weight_counter + 4'd1;
+                
+                // 权重写入时重置读地址
+                weight_r_addr <= 2'b0;
+                weight_r_addr_o <= 2'b0;
                 
             end 
             // 处理数据写入指令 (inst_i=0, 低优先级)
@@ -70,6 +72,12 @@ module ctrl (
                     id_o <= id_i;
                     data_o <= input_i;
                     data_addr_o <= data_counter;
+
+                    // data_counter回绕时自增weight_r_addr（向量收集完成）
+                    if (data_counter == 2'b11) begin
+                        weight_r_addr <= weight_r_addr + 2'd1;
+                        weight_r_addr_o <= weight_r_addr + 2'd1;
+                    end
 
                     //更新data_counter
                     data_counter <= (data_counter == 2'b11) ? 2'b0 : data_counter + 2'b1;
