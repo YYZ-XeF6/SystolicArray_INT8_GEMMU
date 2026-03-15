@@ -27,6 +27,6 @@ module counter #(
     end
     
     assign cnt_binary = cnt_reg;
-    assign cnt_one_hot = size_one_hot'b1 << cnt_reg;
+    assign cnt_one_hot = 4'b1 << cnt_reg;
 
 endmodule
