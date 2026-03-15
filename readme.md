@@ -18,9 +18,16 @@ weight_buffer 是 4 × 4 的寄存器，存储输入的可复用权重。每周�
 
 2bit instr
 2'b00 stall
+全局 stall，所有操作暂停，保持当前状态不变，直到下一条指令，应当只在调试时使用，优先级仅次于 reset。
+
 2'b01 weight
+写入权重，写 weight 会刷掉 data, systolic array 和 output 的所有寄存器，优先级高于 data。
+
 2'b10 data
+写入数据，同时进行计算，相当于"执行"指令。
+
 2'b11 reset
+重置寄存器，清空数据和权重，优先级最高，应当只在开机或遇到错误时使用。
 
 2bit id_i
 2'b00 for invalid
