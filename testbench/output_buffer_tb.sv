@@ -10,10 +10,10 @@ module output_buffer_tb;
     reg rst;
     reg [17:0] data_i [3:0][3:0];
     reg valid_i [3:0][3:0];
+    reg [1:0] id_i [3:0][3:0]; // Updated to match the DUT definition
     wire [17:0] result_o;
     wire result_valid_o;
-    reg [1:0] id_i; // ID input for the DUT (reduced to 2 bits)
-    wire [3:0] id_o; // ID output from the DUT
+    wire [1:0] id_o; // Updated to match the DUT definition
 
     // Instantiate the DUT (Device Under Test)
     output_buffer dut (
@@ -52,7 +52,7 @@ module output_buffer_tb;
         // Use tasks to write data
         first_input_pattern();
         repeat (4) begin
-            cyclic_input_pattern();
+            cyclic_input_pattern1();
         end
 
         // Wait for output
@@ -61,11 +61,6 @@ module output_buffer_tb;
         // End simulation
         $display("[PASS]");
         $finish;
-    end
-
-    // Monitor outputs
-    initial begin
-        $monitor("Time: %0t | result_o: %0d | result_valid_o: %b", $time, result_o, result_valid_o);
     end
 
     // Waveform dump
@@ -77,28 +72,28 @@ module output_buffer_tb;
     // Task for first input pattern
     task first_input_pattern;
         begin
-            data_i[0][0] = 18'h000; valid_i[0][0] = 1;
+            data_i[0][0] = 18'h000; valid_i[0][0] = 1; id_i[0][0] = 2'b01;
             #(CLK_PERIOD);
             valid_i[0][0] = 0;
             #(3 * CLK_PERIOD);
 
-            data_i[0][1] = 18'h001; valid_i[0][1] = 1;
-            data_i[1][0] = 18'h004; valid_i[1][0] = 1;
+            data_i[0][1] = 18'h001; valid_i[0][1] = 1; id_i[0][1] = 2'b01;
+            data_i[1][0] = 18'h004; valid_i[1][0] = 1; id_i[1][0] = 2'b01;
             #(CLK_PERIOD);
             valid_i[0][1] = 0; valid_i[1][0] = 0;
             #(3 * CLK_PERIOD);
 
-            data_i[0][2] = 18'h002; valid_i[0][2] = 1;
-            data_i[1][1] = 18'h005; valid_i[1][1] = 1;
-            data_i[2][0] = 18'h008; valid_i[2][0] = 1;
+            data_i[0][2] = 18'h002; valid_i[0][2] = 1; id_i[0][2] = 2'b01;
+            data_i[1][1] = 18'h005; valid_i[1][1] = 1; id_i[1][1] = 2'b01;
+            data_i[2][0] = 18'h008; valid_i[2][0] = 1; id_i[2][0] = 2'b01;
             #(CLK_PERIOD);
             valid_i[0][2] = 0; valid_i[1][1] = 0; valid_i[2][0] = 0;
             #(3 * CLK_PERIOD);
 
-            data_i[0][3] = 18'h003; valid_i[0][3] = 1;
-            data_i[1][2] = 18'h006; valid_i[1][2] = 1;
-            data_i[2][1] = 18'h009; valid_i[2][1] = 1;
-            data_i[3][0] = 18'h00c; valid_i[3][0] = 1;
+            data_i[0][3] = 18'h003; valid_i[0][3] = 1; id_i[0][3] = 2'b01;
+            data_i[1][2] = 18'h006; valid_i[1][2] = 1; id_i[1][2] = 2'b01;
+            data_i[2][1] = 18'h009; valid_i[2][1] = 1; id_i[2][1] = 2'b01;
+            data_i[3][0] = 18'h00c; valid_i[3][0] = 1; id_i[3][0] = 2'b01;
             #(CLK_PERIOD);
             valid_i[0][3] = 0; valid_i[1][2] = 0; valid_i[2][1] = 0; valid_i[3][0] = 0;
             #(3 * CLK_PERIOD);
@@ -106,41 +101,40 @@ module output_buffer_tb;
     endtask
 
     // Task for cyclic input pattern
-    task cyclic_input_pattern;
+    task cyclic_input_pattern1;
         begin
-            data_i[0][0] = 18'h0f0; valid_i[0][0] = 1;
-            data_i[1][3] = 18'h0f7; valid_i[1][3] = 1;
-            data_i[2][2] = 18'h0fa; valid_i[2][2] = 1;
-            data_i[3][1] = 18'h0fd; valid_i[3][1] = 1;
+            data_i[0][0] = 18'h0f0; valid_i[0][0] = 1; id_i[0][0] = 2'b10;
+            data_i[1][3] = 18'h007; valid_i[1][3] = 1; id_i[1][3] = 2'b01;
+            data_i[2][2] = 18'h00a; valid_i[2][2] = 1; id_i[2][2] = 2'b01;
+            data_i[3][1] = 18'h00d; valid_i[3][1] = 1; id_i[3][1] = 2'b01;
             #(CLK_PERIOD);
             valid_i[0][0] = 0; valid_i[1][3] = 0; valid_i[2][2] = 0; valid_i[3][1] = 0;
             #(3 * CLK_PERIOD);
 
-            data_i[0][1] = 18'h0f1; valid_i[0][1] = 1;
-            data_i[1][0] = 18'h0f4; valid_i[1][0] = 1;
-            data_i[2][3] = 18'h0fb; valid_i[2][3] = 1;
-            data_i[3][2] = 18'h0fe; valid_i[3][2] = 1;
+            data_i[0][1] = 18'h0f1; valid_i[0][1] = 1; id_i[0][1] = 2'b10;
+            data_i[1][0] = 18'h0f4; valid_i[1][0] = 1; id_i[1][0] = 2'b10;
+            data_i[2][3] = 18'h00b; valid_i[2][3] = 1; id_i[2][3] = 2'b01;
+            data_i[3][2] = 18'h00e; valid_i[3][2] = 1; id_i[3][2] = 2'b01;
             #(CLK_PERIOD);
             valid_i[0][1] = 0; valid_i[1][0] = 0; valid_i[2][3] = 0; valid_i[3][2] = 0;
             #(3 * CLK_PERIOD);
 
-            data_i[0][2] = 18'h0f2; valid_i[0][2] = 1;
-            data_i[1][1] = 18'h0f5; valid_i[1][1] = 1;
-            data_i[2][0] = 18'h0f8; valid_i[2][0] = 1;
-            data_i[3][3] = 18'h0ff; valid_i[3][3] = 1;
+            data_i[0][2] = 18'h0f2; valid_i[0][2] = 1; id_i[0][2] = 2'b10;
+            data_i[1][1] = 18'h0f5; valid_i[1][1] = 1; id_i[1][1] = 2'b10;
+            data_i[2][0] = 18'h0f8; valid_i[2][0] = 1; id_i[2][0] = 2'b10;
+            data_i[3][3] = 18'h00f; valid_i[3][3] = 1; id_i[3][3] = 2'b01;
             #(CLK_PERIOD);
             valid_i[0][2] = 0; valid_i[1][1] = 0; valid_i[2][0] = 0; valid_i[3][3] = 0;
             #(3 * CLK_PERIOD);
 
-            data_i[0][3] = 18'h0f3; valid_i[0][3] = 1;
-            data_i[1][2] = 18'h0f6; valid_i[1][2] = 1;
-            data_i[2][1] = 18'h0f9; valid_i[2][1] = 1;
-            data_i[3][0] = 18'h0fc; valid_i[3][0] = 1;
+            data_i[0][3] = 18'h0f3; valid_i[0][3] = 1; id_i[0][3] = 2'b10;
+            data_i[1][2] = 18'h0f6; valid_i[1][2] = 1; id_i[1][2] = 2'b10;
+            data_i[2][1] = 18'h0f9; valid_i[2][1] = 1; id_i[2][1] = 2'b10;
+            data_i[3][0] = 18'h0fc; valid_i[3][0] = 1; id_i[3][0] = 2'b10;
             #(CLK_PERIOD);
             valid_i[0][3] = 0; valid_i[1][2] = 0; valid_i[2][1] = 0; valid_i[3][0] = 0;
             #(3 * CLK_PERIOD);
         end
     endtask
-
 
 endmodule

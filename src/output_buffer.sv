@@ -25,7 +25,8 @@ module output_buffer
     output  reg [1:0]                       id_o
 );
 
-    reg [17:0]  reg_array [3:0][3:0];
+    reg [17:0]  result_array [3:0][3:0];
+    reg [1:0]   id_array [3:0][3:0];
     reg [3:0]   valid_q [3:0];
     reg [1:0]   row_idx;
     reg [1:0]   col_idx;
@@ -36,14 +37,14 @@ module output_buffer
     reg [1:0]   ready_row;
     reg         row_found;
 
-    reg [1:0]   id_reg [3:0]; // Register to store 2-bit id_i for each row
+    reg [1:0]   id_reg [3:0][3:0]; // Register to store 2-bit id_i for each row
 
     always_comb begin
         row_found = 1'b0;
         ready_row = 2'd0;
         for (integer k = 0; k < 4; k = k + 1) begin
             if ((valid_q[k] == 4'b1111) && !row_found) begin
-                ready_row = k[1:0];
+                ready_row = k;
                 row_found = 1'b1;
             end
         end
@@ -54,7 +55,8 @@ module output_buffer
         if (rst) begin
             for (i = 0; i < 4; i = i + 1) begin
                 for (j = 0; j < 4; j = j + 1) begin
-                    reg_array[i][j] <= '0;
+                    result_array[i][j] <= '0;
+                    id_array[i][j] <= '0;
                 end
                 valid_q[i] <= 4'b0000;
             end
@@ -73,21 +75,19 @@ module output_buffer
             for (i = 0; i < 4; i = i + 1) begin
                 for (j = 0; j < 4; j = j + 1) begin
                     if (valid_i[i][j]) begin
-                        reg_array[i][j] <= data_i[i][j];
+                        result_array[i][j] <= data_i[i][j];
+                        id_array[i][j] <= id_i[i][j];
                         valid_q[i][j]   <= 1'b1;
                     end
-                end
-                if (valid_i[i][3]) begin
-                    id_reg[i] <= id_i; // Store id_i when the last column of a row is valid
                 end
             end
 
             // ---- Read Path: output one element per cycle ----
             if (outputting) begin
                 // Continue outputting current row
-                result_o       <= reg_array[row_idx][col_idx];
+                result_o       <= result_array[row_idx][col_idx];
+                id_o           <= id_array[row_idx][col_idx];
                 result_valid_o <= 1'b1;
-                id_o           <= id_reg[row_idx]; // Output id_o with every data in the row
                 valid_q[row_idx][col_idx] <= 1'b0;
 
                 if (col_idx == 2'd3) begin
@@ -104,9 +104,9 @@ module output_buffer
                 outputting     <= 1'b1;
 
                 // Output col 0 immediately using combinational ready_row
-                result_o       <= reg_array[ready_row][0];
+                result_o       <= result_array[ready_row][0];
                 result_valid_o <= 1'b1;
-                id_o           <= id_reg[ready_row]; // Output id_o with the first data
+                id_o           <= id_array[ready_row][0]; // Output id_o with the first data
                 valid_q[ready_row][0] <= 1'b0;
 
                 // Increment col_idx to prepare for next cycle
