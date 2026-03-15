@@ -5,8 +5,9 @@ module top_module (
     input inst_i,
     input [7:0] data_i,
 
-    output logic [7:0] result_o,
+    output logic [17:0] result_o,
     output logic valid_o
+    output logic [1:0] id_o
 );
 
     // ctrl module wire declarations
@@ -20,6 +21,25 @@ module top_module (
     logic ctrl_weight_we_o;
     logic ctrl_weight_req_o;
     logic ctrl_flush_o;
+
+    // data & weight buffer wires
+    logic [7:0] data_data_o [3:0];
+    logic [1:0] data_id_o;
+    logic data_valid_o;
+
+    logic [7:0] weight_weight_o [3:0];
+    logic weight_valid_o;
+
+    // systolic array wires
+    logic [31:0] sa_data_i;
+    logic [31:0] sa_weight_i;
+    logic [1:0] sa_id_i;
+    logic sa_data_valid;
+    logic sa_weight_valid;
+
+    logic [17:0] sa_result_o [3:0][3:0];
+    logic sa_result_enable [3:0][3:0];
+    logic [1:0] sa_id_o_array [3:0][3:0];
 
     // Instantiate ctrl module
     ctrl u_ctrl (
@@ -48,7 +68,7 @@ module top_module (
         .clk(clk),
         .rst(rst),
         .id_i(ctrl_id_o),
-        .valid_i(ctrl_valid_o),
+        .valid_i(ctrl_data_valid_o),
         .addr_i(ctrl_data_addr_o),
         .write_en_i(ctrl_data_we_o),
         .data_i(ctrl_data_o),
@@ -69,22 +89,49 @@ module top_module (
         .weight_i(ctrl_weight_o),
 
         .weight_o(weight_weight_o),
-        .id_o(weight_id_o),
-        .valid_o(weighr_valid_o)
+        .valid_o(weight_valid_o)
     );
+
+    // Systolic array external signals
+    assign sa_data_i = {data_data_o[3], data_data_o[2], data_data_o[1], data_data_o[0]};
+    assign sa_weight_i = {weight_weight_o[3], weight_weight_o[2], weight_weight_o[1], weight_weight_o[0]};
+    assign sa_id_i = data_id_o;
+    assign sa_data_valid = data_valid_o;
+    assign sa_weight_valid = weight_valid_o;
+
+    // Instantiate systolic_array module
+    systolic_array u_systolic_array (
+        .clk(clk),
+        .rst(rst),
+
+        .data_i(sa_data_i),
+        .weight_i(sa_weight_i),
+        .data_valid(sa_data_valid),
+        .weight_valid(sa_weight_valid),
+        .id(sa_id_i),
+
+        .sa_result_o(sa_result_o),
+        .sa_result_enable(sa_result_enable),
+        .id_o_array(sa_id_o_array)
+    );
+
+    // output_buffer local wires
+    logic ob_result_valid_o;
+    logic [1:0] ob_id_o;
 
     // Instantiate output_buffer module
     output_buffer u_output_buffer (
         .clk(clk),
         .rst(rst),
-        .data_i(ob_data_i),
-        .valid_i(ob_valid_i),
-        .id_i(ob_id_i),
+        .data_i(sa_result_o),
+        .valid_i(sa_result_enable),
+        .id_i(sa_id_o_array),
         .result_o(result_o),
         .result_valid_o(ob_result_valid_o),
         .id_o(ob_id_o)
     );
 
     assign valid_o = ob_result_valid_o;
+    assign id_o = ob_id_o;
 
 endmodule
