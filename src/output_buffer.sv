@@ -91,7 +91,7 @@ module output_buffer
                 end
             end
             else if (row_found) begin
-                //          registering row_idx and reading it same cycle.
+                // registering row_idx and reading it same cycle.
                 row_idx        <= ready_row;
                 col_idx        <= 2'd1;             // next cycle outputs col 1
                 outputting     <= 1'b1;

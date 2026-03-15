@@ -12,13 +12,11 @@ weight_buffer 是 4 × 4 的寄存器，存储输入的可复用权重。每周�
 
 写 weight_buffer 时不能读 weight_buffer，不能写 data_buffer，也不能计算。写 weight_buffer 具有最高优先级，写 weight_buffer 时 flush 其他所有操作，weight_buffer 的 valid 无效，读取时 valid 有效。
 
-
-
 ### ISA
 
 2bit instr
 2'b00 stall
-2'b01 weight
+2'b01 weeight
 2'b10 data
 2'b11 reset
 
@@ -27,4 +25,4 @@ weight_buffer 是 4 × 4 的寄存器，存储输入的可复用权重。每周�
 
 2bit id_i
 
-最激进的方案，data_buffer 可以 1 × 4 
+最激进的方案，data_buffer 可以 1 × 4
