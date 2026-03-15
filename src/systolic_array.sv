@@ -10,7 +10,7 @@ module systolic_array (
 
     output [17:0] sa_result_o [3:0][3:0],
     output sa_result_enable [3:0][3:0],
-    output [1:0] id_o_array [3:0]
+    output [1:0] id_o_array [3:0][3:0]
 );
     reg [8:0] di10, di20, di21, di30, di31, di32;   //reg[8]---valid
     reg [8:0] wi01, wi02, wi12, wi03, wi13, wi23;
@@ -390,9 +390,22 @@ module systolic_array (
     wire [7:0] a_o33, b_o33;
     wire [1:0] id_o33;
 
-    assign id_o_array[3] = sa_result_enable[3][3] ? id_o33 : 2'b00;
-    assign id_o_array[2] = sa_result_enable[2][3] ? id_o23 : 2'b00;
-    assign id_o_array[1] = sa_result_enable[1][3] ? id_o13 : 2'b00;
-    assign id_o_array[0] = sa_result_enable[0][3] ? id_o03 : 2'b00;
+    assign id_o_array[0][0] = sa_result_enable[0][0] ? id_o00 : 2'b00;
+    assign id_o_array[0][1] = sa_result_enable[0][1] ? id_o01 : 2'b00;
+    assign id_o_array[0][2] = sa_result_enable[0][2] ? id_o02 : 2'b00;
+    assign id_o_array[0][3] = sa_result_enable[0][3] ? id_o03 : 2'b00;
+    assign id_o_array[1][0] = sa_result_enable[1][0] ? id_o10 : 2'b00;
+    assign id_o_array[1][1] = sa_result_enable[1][1] ? id_o11 : 2'b00;
+    assign id_o_array[1][2] = sa_result_enable[1][2] ? id_o12 : 2'b00;
+    assign id_o_array[1][3] = sa_result_enable[1][3] ? id_o13 : 2'b00;
+    assign id_o_array[2][0] = sa_result_enable[2][0] ? id_o20 : 2'b00;
+    assign id_o_array[2][1] = sa_result_enable[2][1] ? id_o21 : 2'b00;
+    assign id_o_array[2][2] = sa_result_enable[2][2] ? id_o22 : 2'b00;
+    assign id_o_array[2][3] = sa_result_enable[2][3] ? id_o23 : 2'b00;
+    assign id_o_array[3][0] = sa_result_enable[3][0] ? id_o30 : 2'b00;
+    assign id_o_array[3][1] = sa_result_enable[3][1] ? id_o31 : 2'b00;
+    assign id_o_array[3][2] = sa_result_enable[3][2] ? id_o32 : 2'b00;
+    assign id_o_array[3][3] = sa_result_enable[3][3] ? id_o33 : 2'b00;
+    
 
 endmodule

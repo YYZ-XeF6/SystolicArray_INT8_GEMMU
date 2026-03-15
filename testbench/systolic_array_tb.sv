@@ -14,7 +14,7 @@ module tb_final_complete;
     reg [1:0] id;
     
     wire [17:0] sa_result_o [0:3][0:3];
-    wire [1:0] id_o_array [0:3];
+    wire [1:0] id_o_array [0:3][0:3];
     reg sa_result_enable [0:3][0:3];
 
     // Instantiate DUT
