@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
+import os
 import shutil
 import subprocess
 import sys
@@ -37,6 +39,19 @@ def parse_module_filter(raw: str | None) -> set[str] | None:
     return normalized
 
 
+def get_short_path(path: Path) -> str:
+    """Return short (8.3) path on Windows, else absolute string."""
+    s = str(path)
+    if os.name != "nt":
+        return s
+
+    buf = ctypes.create_unicode_buffer(260)
+    result = ctypes.windll.kernel32.GetShortPathNameW(s, buf, len(buf))
+    if result == 0 or result > len(buf):
+        return s
+    return buf.value
+
+
 def discover_testbenches(testbench_dir: Path, module_filter: set[str] | None) -> list[Path]:
     tbs = sorted(testbench_dir.glob("*_tb.sv"))
     if module_filter is None:
@@ -49,7 +64,7 @@ def discover_testbenches(testbench_dir: Path, module_filter: set[str] | None) ->
     return picked
 
 
-def run_one_testbench(root: Path, src_dir: Path, tb: Path, out_dir: Path) -> tuple[bool, int]:
+def run_one_testbench(root: Path, src_dir: Path, tb: Path, out_dir: Path, iverilog_path: str, vvp_path: str) -> tuple[bool, int]:
     out = out_dir / f"{tb.stem}.out"
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -60,7 +75,7 @@ def run_one_testbench(root: Path, src_dir: Path, tb: Path, out_dir: Path) -> tup
         return False, 7
 
     compile_cmd = [
-        "iverilog",
+        iverilog_path,
         "-g2012",
         "-I",
         str(src_dir),
@@ -76,7 +91,7 @@ def run_one_testbench(root: Path, src_dir: Path, tb: Path, out_dir: Path) -> tup
         print(f"[FAIL] Compile failed for {tb.name} (exit={rc}).")
         return False, rc
 
-    sim_cmd = ["vvp", str(out)]
+    sim_cmd = [vvp_path, str(out)]
     rc, log = run_cmd(sim_cmd, root)
     print(f"=== Simulate: {tb.name} ===")
     print(log, end="")
@@ -120,13 +135,18 @@ def main() -> int:
         print(f"        tb  dir: {tb_dir}")
         return 2
 
-    if shutil.which("iverilog") is None:
+    iverilog_path = shutil.which("iverilog")
+    if iverilog_path is None:
         print("[ERROR] iverilog not found in PATH.")
         return 3
 
-    if shutil.which("vvp") is None:
+    vvp_path = shutil.which("vvp")
+    if vvp_path is None:
         print("[ERROR] vvp not found in PATH.")
         return 4
+
+    iverilog_path = get_short_path(Path(iverilog_path))
+    vvp_path = get_short_path(Path(vvp_path))
 
     src_files = sorted(src_dir.glob("*.sv"))
     if not src_files:
@@ -150,7 +170,7 @@ def main() -> int:
     failed = 0
     last_rc = 0
     for tb in tbs:
-        ok, rc = run_one_testbench(root, src_dir, tb, out_dir)
+        ok, rc = run_one_testbench(root, src_dir, tb, out_dir, iverilog_path, vvp_path)
         if ok:
             passed += 1
         else:
