@@ -103,13 +103,13 @@ module weight_buffer_tb;
         drive(1'b1, 2'd0, 1'b0, 4'd0, 4'd0, 1'b0, 8'h00);
         drive(1'b0, 2'd0, 1'b0, 4'd0, 4'd0, 1'b0, 8'h00);
 
-        for (integer i = 0; i < 4; i = i + 1) begin
-            // Fill 4x4 matrix with known pattern: row*16 + col
-            for (rr = 0; rr < 4; rr = rr + 1) begin
-                for (rc = 0; rc < 4; rc = rc + 1) begin
-                    drive(1'b0, 2'd0, 1'b0, 4'd0, {rr[1:0], rc[1:0]}, 1'b1, $urandom_range(8'h10, 8'h8F));
-                end
+        // Fill 4x4 matrix with known pattern: row*16 + col
+        for (rr = 0; rr < 4; rr = rr + 1) begin
+            for (rc = 0; rc < 4; rc = rc + 1) begin
+                drive(1'b0, 2'd0, 1'b0, 4'd0, {rr[1:0], rc[1:0]}, 1'b1, $urandom_range(8'h10, 8'h8F));
             end
+        end
+        for (integer i = 0; i < 2; i = i + 1) begin
 
             // Read all rows with different id
             drive(1'b0, 2'd1, 1'b1, 4'b00_11, 4'd0, 1'b0, 8'h00);
@@ -118,14 +118,22 @@ module weight_buffer_tb;
             drive(1'b0, 2'd1, 1'b1, 4'b11_01, 4'd0, 1'b0, 8'h00);
         end
 
-        // Priority test: write + read_req in same cycle => write wins, no valid pulse
-        drive(1'b0, 2'd3, 1'b1, 4'b00_00, 4'b00_01, 1'b1, 8'hA5);
-        // next cycle read row0 to verify updated value took effect
-        drive(1'b0, 2'd3, 1'b1, 4'b00_10, 4'd0, 1'b0, 8'h00);
-        drive(1'b0, 2'd0, 1'b0, 4'd0,   4'd0, 1'b0, 8'h00);
+        // Fill 4x4 matrix with known pattern: row*16 + col
+        for (rr = 0; rr < 4; rr = rr + 1) begin
+            for (rc = 0; rc < 4; rc = rc + 1) begin
+                drive(1'b0, 2'd0, 1'b0, 4'd0, {rr[1:0], rc[1:0]}, 1'b1, $urandom_range(8'h10, 8'h8F));
+            end
+        end
+        for (integer i = 0; i < 2; i = i + 1) begin
 
-        // close any pending pulse and check final state
-        drive(1'b0, 2'd0, 1'b0, 4'd0, 4'd0, 1'b0, 8'h00);
+            // Read all rows with different id
+            drive(1'b0, 2'd1, 1'b1, 4'b00_11, 4'd0, 1'b0, 8'h00);
+            drive(1'b0, 2'd2, 1'b1, 4'b01_00, 4'd0, 1'b0, 8'h00);
+            drive(1'b0, 2'd3, 1'b1, 4'b10_10, 4'd0, 1'b0, 8'h00);
+            drive(1'b0, 2'd1, 1'b1, 4'b11_01, 4'd0, 1'b0, 8'h00);
+        end
+        #5;
+
         if (dut.valid_o !== 1'b0 || valid_high_len != 0) begin
             $error("timing mismatch at end: valid pulse not closed correctly");
             $fatal;

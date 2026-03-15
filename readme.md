@@ -14,15 +14,22 @@ weight_buffer 是 4 × 4 的寄存器，存储输入的可复用权重。每周�
 
 ### ISA
 
-2bit instr
-2'b00 stall
-2'b01 weeight
-2'b10 data
-2'b11 reset
+1bit inst
+
+1'b0 data
+写入数据，同时进行计算，相当于"执行"指令。
+
+1'b1 weight
+写入权重，写 weight 会刷掉 data, systolic array 和 output 的所有寄存器，优先级高于 data。
 
 2bit id_i
 2'b00 for invalid
+2'b01-2'b11 for task id
 
-2bit id_i
+（可选）2bit instr
+2'b00 stall
+2'b01 weight
+2'b10 data
+2'b11 reset
 
 最激进的方案，data_buffer 可以 1 × 4
