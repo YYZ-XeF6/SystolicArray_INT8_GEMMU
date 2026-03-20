@@ -43,15 +43,16 @@ module data_buffer
 	// Combinational next-state logic.
 	// If write_en_i && valid_i, write data_i into row addr_i and set that row valid.
 	always_comb begin
-		valid_nxt = valid_q;
-		id_nxt = id_reg; // Default to holding the current id
-		for (integer i = 0; i < 4; i = i + 1) begin
-			reg_array_nxt[i] = reg_array[i];
-		end
 		if (write_en_i && valid_i) begin
 			reg_array_nxt[addr_i] = data_i;
 			valid_nxt[addr_i] = 1'b1;
 			id_nxt = id_i; // Update id_nxt when writing data
+		end else begin
+			valid_nxt = valid_q;
+			id_nxt = id_reg; // Default to holding the current id
+			for (integer i = 0; i < 4; i = i + 1) begin
+				reg_array_nxt[i] = reg_array[i];
+			end
 		end
 	end
 
