@@ -28,7 +28,6 @@ module weight_buffer
                 for (j = 0; j < 4; j = j + 1) begin
                     reg_array[i][j] <= '0;
                 end
-                weight_o[i] <= '0;
             end
             valid_o <= 1'b0;
         end
@@ -36,9 +35,6 @@ module weight_buffer
             // w_addr_i[3:2] selects row
             // w_addr_i[1:0] selects column
             reg_array[w_addr_i[3:2]][w_addr_i[1:0]] <= weight_i;
-            for (i = 0; i < 4; i = i + 1) begin
-                weight_o[i] <= '0;
-            end
             // set weight_buffer valid
             if(w_addr_i == 4'b1111)begin
                 valid_o <= 1'b1;
@@ -49,9 +45,7 @@ module weight_buffer
         
         end
         else begin : hold
-            for (i = 0; i < 4; i = i + 1) begin
-                weight_o[i] <= weight_o[i];
-            end
+            // hold valid_o
         end
     end
 
