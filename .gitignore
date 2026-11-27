@@ -1,0 +1,8 @@
+*.disabled
+*.out
+*.vcd
+waveform/
+out/
+__pycache__/
+*.pyc
+
